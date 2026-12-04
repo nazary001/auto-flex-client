@@ -918,6 +918,9 @@ async function syncOffers(db: Db, run: SyncRunDoc, supplierId: string, overBudge
     }
     if (rows.length >= OFFER_BATCH || stale.length >= OFFER_BATCH) {
       await flush();
+      // Heartbeat: the whole phase takes ~95 s, longer than the 90 s after which another caller treats a
+      // "running" run as abandoned. The position is still saved only on pause (re-upserting offers is idempotent).
+      await saveRun(db, run);
       if (overBudget()) {
         await cursor.close();
         run.offset += processed;

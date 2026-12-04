@@ -144,7 +144,7 @@ export default async function SupplierPage() {
           Автоматична синхронізація: налаштуйте Vercel Cron на щоденний виклик{" "}
           <code className="tabular">GET /api/cron/ddtuning-sync</code> із заголовком{" "}
           <code className="tabular">Authorization: Bearer &lt;CRON_SECRET&gt;</code> (змінна середовища{" "}
-          <code className="tabular">CRON_SECRET</code>) — кожен виклик працює до 4 хвилин і продовжує незавершений імпорт.
+          <code className="tabular">CRON_SECRET</code>) — один виклик зазвичай завершує повну синхронізацію, а незавершену продовжує наступний виклик.
         </p>
       </div>
     </div>

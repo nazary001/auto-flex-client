@@ -67,7 +67,7 @@ httpOnly, пароли — scrypt, вход ограничен 8 неудачн�
 | --- | --- |
 | Строка подключения к MongoDB Atlas (обязательно в production) | `.env.local` → `MONGODB_URI`, `MONGODB_DB` |
 | Токен партнёрского API DD Tuning (https://ddtuning.com.ua/developers.html) | `.env.local` → `DDTUNING_API_TOKEN` |
-| Секрет cron-маршрута синхронизации и расписание (раз в час) | `.env.local` → `CRON_SECRET`; cron на `GET /api/cron/ddtuning-sync` |
+| Секрет cron-маршрута синхронизации и расписание (раз в сутки, `vercel.json`) | `.env.local` → `CRON_SECRET`; cron на `GET /api/cron/ddtuning-sync` |
 | Аккаунт владельца админки | `/admin/login` при первом запуске или `ADMIN_EMAIL` + `ADMIN_PASSWORD` |
 | График работы | `src/lib/site.ts` → `schedule`, `scheduleShort` |
 | Телефон, e-mail, мессенджеры и соцсети магазина (сейчас все `null` — не публикуются: шапка, подвал, мобильное меню, окно «Замовити дзвінок», блок «Залишилися запитання?», `/kontakty`, тексты документов и JSON-LD скрывают их и ведут на заказ звонка и форму на `/kontakty`; заполнять можно по одному) | `src/lib/site.ts` → `phone`, `email`, `socials` |
@@ -88,8 +88,9 @@ SRV-запросы), возьмите в Atlas строку подключени
 
 Размер базы с полным каталогом — около 400 МБ данных плюс 40 МБ индексов, поэтому бесплатный
 кластер Atlas M0 (512 МБ) впритык: берите Flex или M2 и выше. На Vercel cron задаётся в
-`vercel.json` / `vercel.ts` (`{ "path": "/api/cron/ddtuning-sync", "schedule": "0 * * * *" }`);
-Vercel сам передаёт `Authorization: Bearer <CRON_SECRET>`.
+`vercel.json` (`{ "path": "/api/cron/ddtuning-sync", "schedule": "0 3 * * *" }`); Vercel сам передаёт
+`Authorization: Bearer <CRON_SECRET>`. Один вызов работает до 800 с (Pro с Fluid compute) и обычно проходит
+всю синхронизацию (~8 минут); если времени не хватило, прогон ставится на паузу и его продолжает следующий вызов.
 
 Тексты оферты и политики конфиденциальности — типовые шаблоны, их стоит показать юристу.
 
@@ -102,8 +103,8 @@ GitHub `nazary001/auto-flex-client`: пуш в `main` автоматически
 `MONGODB_DB`, `DDTUNING_API_TOKEN`, `CRON_SECRET`, `NEXT_PUBLIC_SITE_URL`, `MONGODB_STORAGE_LIMIT_MB`
 (квота кластера Atlas в МБ: 5120 для Flex; синхронизация проверяет свободное место перед записью), а также
 `MONGOMS_DISABLE_POSTINSTALL=1`, чтобы при установке зависимостей не скачивался локальный MongoDB.
-`vercel.json` задаёт фреймворк, регион и cron синхронизации каталога (раз в сутки в 03:00 UTC —
-ограничение тарифа Hobby; на Pro можно поставить ежечасно). Пароль пользователя Atlas и секрет cron
+`vercel.json` задаёт фреймворк, регион и cron синхронизации каталога (раз в сутки в 03:00 UTC; одного вызова
+хватает на полную синхронизацию, незаконченную продолжает следующий вызов). Пароль пользователя Atlas и секрет cron
 хранятся в `.env.local` (`CRON_SECRET_PRODUCTION`).
 
 DNS домена tuningworld.com.ua ведётся у регистратора — «Хостинг Україна» (ukraine.com.ua, панель adm.tools; неймсерверы

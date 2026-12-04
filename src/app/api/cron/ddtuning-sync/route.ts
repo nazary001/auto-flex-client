@@ -9,10 +9,18 @@ import { rebuildAllFromSupplier, runDdTuningSync } from "@/lib/server/suppliers/
 /*
  * Scheduled catalog sync (Vercel Cron or any scheduler). Protected by CRON_SECRET:
  *   GET /api/cron/ddtuning-sync  with  Authorization: Bearer <CRON_SECRET>  (or x-cron-secret)
- * Each invocation works for up to ~4 minutes and continues an unfinished run next time.
+ * One call a day (vercel.json) normally finishes a whole run (~8 minutes of work on the full catalog); a call that
+ * runs out of time pauses the run, and the next call continues it.
  */
 
-export const maxDuration = 300;
+// Vercel Pro with Fluid compute allows functions up to 800 s
+export const maxDuration = 800;
+// Measured from the start of the request, so slow parcel tracking (up to ~96 s) eats into the sync's time instead of
+// pushing the call past the limit: no new sync step starts after 680 s, which leaves 120 s for the step in flight
+// (a price page or a batch of products, normally under 20 s) before the platform stops the function at 800 s.
+const SYNC_DEADLINE_MS = 680_000;
+// Even when tracking took unusually long, give the sync at least one minute so the run still moves forward
+const SYNC_MIN_BUDGET_MS = 60_000;
 
 function authorized(request: Request): boolean {
   const secret = process.env.CRON_SECRET?.trim();
@@ -23,6 +31,7 @@ function authorized(request: Request): boolean {
 }
 
 export async function GET(request: Request) {
+  const startedAt = Date.now();
   if (!authorized(request)) return Response.json({ ok: false, error: "unauthorized" }, { status: 401 });
   const db = await getDb();
   // Parcel statuses first: cheap, and orders must keep moving even when the catalog sync is off
@@ -55,7 +64,8 @@ export async function GET(request: Request) {
     const result = await rebuildAllFromSupplier(db, { budgetMs: 240_000, offset: Number(url.searchParams.get("offset")) || 0 });
     return Response.json({ ok: true, rebuild: result });
   }
-  const run = await runDdTuningSync(db, { budgetMs: 240_000 });
+  const budgetMs = Math.max(SYNC_MIN_BUDGET_MS, SYNC_DEADLINE_MS - (Date.now() - startedAt));
+  const run = await runDdTuningSync(db, { budgetMs });
   if (run.status === "done") await seedDemoOrdersIfPending(db);
   return Response.json({
     ok: run.status !== "failed",
