@@ -1,14 +1,16 @@
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MapPin, Package } from "lucide-react";
 import { VehicleBar } from "@/components/catalog/VehicleBar";
 import { ProductListing } from "@/components/listing/ProductListing";
-import { hasListingParams, type RawSearchParams } from "@/components/listing/params";
+import type { RawSearchParams } from "@/components/listing/params";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { getBrand, getBrandProductCount } from "@/lib/catalog";
 import { countUk } from "@/lib/format";
+import { listingMetadata } from "@/lib/seo/listing-metadata";
+import { site } from "@/lib/site";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -17,27 +19,26 @@ interface Props {
 
 const PRODUCT_FORMS: [string, string, string] = ["товар", "товари", "товарів"];
 
-function clampDescription(text: string, max = 160): string {
-  if (text.length <= max) return text;
-  return `${text.slice(0, max - 1).replace(/\s+\S*$/, "")}…`;
-}
-
-export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props, parent: ResolvingMetadata): Promise<Metadata> {
   const { slug } = await params;
   const brand = await getBrand(slug);
   if (!brand) return { title: "Виробника не знайдено" };
 
-  const [sp, productCount] = await Promise.all([searchParams, getBrandProductCount(brand.id)]);
-  // an empty listing (no visible products for the brand) must not be indexed — it is left out of the sitemap too
-  const noindex = hasListingParams(sp) || productCount === 0;
-  return {
-    title: `Запчастини ${brand.name}`,
-    description: clampDescription(
-      `Запчастини ${brand.name} (${brand.country}) в TuningWorld: ${brand.description}`,
-    ),
-    alternates: { canonical: `/brands/${brand.slug}` },
-    ...(noindex ? { robots: { index: false, follow: true } } : {}),
-  };
+  const [sp, productCount, parentMetadata] = await Promise.all([
+    searchParams,
+    getBrandProductCount(brand.id),
+    parent,
+  ]);
+  const origin = brand.country ? ` (${brand.country})` : "";
+  return listingMetadata({
+    title: `Автоаксесуари ${brand.name}`,
+    description: `Автоаксесуари та тюнінг ${brand.name}${origin} в ${site.name}: ${brand.description}`,
+    pathname: `/brands/${brand.slug}`,
+    searchParams: sp,
+    // an empty listing (no visible products for the brand) must not be indexed — it is left out of the sitemap too
+    empty: productCount === 0,
+    images: parentMetadata.openGraph?.images,
+  });
 }
 
 export default async function BrandPage({ params, searchParams }: Props) {
@@ -58,7 +59,7 @@ export default async function BrandPage({ params, searchParams }: Props) {
         <header className="mt-4">
           <div className="card relative isolate overflow-hidden p-5 sm:p-6">
             <span aria-hidden className="halftone absolute -top-3 -right-3 -z-10 size-40 text-brand-300" />
-            <h1 className="page-title">Запчастини {brand.name}</h1>
+            <h1 className="page-title">Автоаксесуари {brand.name}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-mist px-3 py-1 text-[13px] font-medium text-ink-2">
                 <MapPin aria-hidden className="size-3.5 text-brand-700" strokeWidth={1.75} />
@@ -87,7 +88,7 @@ export default async function BrandPage({ params, searchParams }: Props) {
 
         <section className="mt-12 border-t border-line-soft pt-8 lg:mt-14">
           <div className="prose-af">
-            <h2>Про запчастини {brand.name}</h2>
+            <h2>Про товари {brand.name}</h2>
             <p>
               {brand.description} У каталозі TuningWorld — {countUk(count, PRODUCT_FORMS)} цього виробника. Оберіть
               категорію у фільтрах праворуч або скористайтеся{" "}

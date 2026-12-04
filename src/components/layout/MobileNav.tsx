@@ -12,7 +12,7 @@ import { CallbackButton } from "./CallbackButton";
 
 const primaryLinks = [
   { href: "/avto", label: "Підбір за маркою авто", icon: CarFront },
-  { href: "/brands", label: "Виробники запчастин", icon: Factory },
+  { href: "/brands", label: "Виробники", icon: Factory },
   { href: "/aktsii", label: "Акції та знижки", icon: BadgePercent },
   { href: "/blog", label: "Блог", icon: Newspaper },
 ] as const;

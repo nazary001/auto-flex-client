@@ -65,7 +65,7 @@ export function VehicleSelector({ makes, categories, variant = "bar", initial, c
     <form
       id={`${id}-form`}
       onSubmit={onSubmit}
-      aria-label="Підбір запчастин за авто"
+      aria-label="Підбір автоаксесуарів за авто"
       className={cn(
         hero
           ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end"

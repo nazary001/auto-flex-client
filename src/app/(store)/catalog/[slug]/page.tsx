@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,7 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { CategorySidebar } from "@/components/catalog/CategorySidebar";
 import { VehicleBar } from "@/components/catalog/VehicleBar";
 import { ProductListing } from "@/components/listing/ProductListing";
-import { hasListingParams, type RawSearchParams } from "@/components/listing/params";
+import type { RawSearchParams } from "@/components/listing/params";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import {
   getCategory,
@@ -15,6 +15,7 @@ import {
   getSubcategories,
 } from "@/lib/catalog";
 import { countUk, formatNumber } from "@/lib/format";
+import { listingMetadata } from "@/lib/seo/listing-metadata";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -23,28 +24,27 @@ interface Props {
 
 const COUNT_FORMS: [string, string, string] = ["товар", "товари", "товарів"];
 
-function clampDescription(text: string, max = 160): string {
-  if (text.length <= max) return text;
-  return `${text.slice(0, max - 1).replace(/\s+\S*$/, "")}…`;
-}
-
-export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props, parent: ResolvingMetadata): Promise<Metadata> {
   const { slug } = await params;
   const category = await getCategory(slug);
   if (!category) return { title: "Категорію не знайдено" };
 
-  const sp = await searchParams;
-  const description = clampDescription(
-    category.description ??
-      `${category.name} від перевірених виробників. Підбір за маркою авто та за VIN, доставка по Україні за 1–3 дні.`,
-  );
-
-  return {
+  const [sp, count, parentMetadata] = await Promise.all([
+    searchParams,
+    getCategoryProductCount(category.id),
+    parent,
+  ]);
+  return listingMetadata({
     title: category.name,
-    description,
-    alternates: { canonical: `/catalog/${category.slug}` },
-    ...(hasListingParams(sp) ? { robots: { index: false, follow: true } } : {}),
-  };
+    description:
+      category.description ??
+      `${category.name} від перевірених виробників. Підбір за маркою авто та за VIN, доставка по Україні за 1–3 дні.`,
+    pathname: `/catalog/${category.slug}`,
+    searchParams: sp,
+    // an empty category renders no products (a soft 404) — noindex, and it is left out of the sitemap
+    empty: count === 0,
+    images: parentMetadata.openGraph?.images,
+  });
 }
 
 export default async function CategoryPage({ params, searchParams }: Props) {

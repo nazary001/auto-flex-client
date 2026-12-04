@@ -68,6 +68,11 @@ function toInt(value: string | undefined): number | undefined {
   return Number.isFinite(n) && n >= 0 ? n : undefined;
 }
 
+/** 1-based page number from `?page=`; anything unparsable or below 1 is page 1 */
+export function listingPage(sp: RawSearchParams): number {
+  return Math.max(1, toInt(first(sp.page)) ?? 1);
+}
+
 export function parseListingParams(sp: RawSearchParams): ListingState {
   const brandRaw = sp.brand;
   const brandValues = Array.isArray(brandRaw) ? brandRaw : brandRaw ? [brandRaw] : [];
@@ -95,7 +100,7 @@ export function parseListingParams(sp: RawSearchParams): ListingState {
     sale: first(sp.sale) === "1",
     categorySlug: first(sp.category)?.trim() || undefined,
     sort,
-    page: Math.max(1, toInt(first(sp.page)) ?? 1),
+    page: listingPage(sp),
     q: first(sp.q)?.trim() || undefined,
   };
 }
@@ -111,12 +116,31 @@ export function activeFilterCount(state: ListingState, categoryFacet = false): n
   );
 }
 
-/** Any param that turns the page into a filtered/sorted/paginated variant (→ robots noindex, follow). */
-export function hasListingParams(sp: RawSearchParams): boolean {
-  return ["brand", "min", "max", "instock", "sale", "category", "sort", "page"].some((k) => {
+function hasAnyParam(sp: RawSearchParams, keys: readonly string[]): boolean {
+  return keys.some((k) => {
     const v = sp[k];
     return Array.isArray(v) ? v.length > 0 : v != null && v !== "";
   });
+}
+
+/**
+ * Params that narrow or reorder a listing. `q` counts too: every listing passes it to the query, so
+ * /catalog/x?q=… shows a filtered subset.
+ */
+const FILTER_KEYS = ["brand", "min", "max", "instock", "sale", "category", "sort", "q"] as const;
+
+/**
+ * A filtered or sorted variant (→ robots noindex, follow; canonical = the bare listing). Pagination
+ * alone is not a filter: every page of a sequence is self-canonical and indexable, so crawlers can
+ * reach the products beyond the first page.
+ */
+export function hasFilterParams(sp: RawSearchParams): boolean {
+  return hasAnyParam(sp, FILTER_KEYS);
+}
+
+/** Any listing param including `page` — the /catalog root switches from the group index to a product list on it. */
+export function hasListingParams(sp: RawSearchParams): boolean {
+  return hasAnyParam(sp, ["brand", "min", "max", "instock", "sale", "category", "sort", "page"]);
 }
 
 /**

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Boxes, PackageSearch, ShieldCheck } from "lucide-react";
@@ -7,7 +7,6 @@ import { CallbackButton } from "@/components/listing/CallbackButton";
 import { ProductListing } from "@/components/listing/ProductListing";
 import {
   buildListingHref,
-  hasListingParams,
   RESET_FILTERS_PATCH,
   type RawSearchParams,
 } from "@/components/listing/params";
@@ -19,6 +18,7 @@ import { CategoryPills } from "@/components/vehicle/CategoryPills";
 import { RememberVehicleButton } from "@/components/vehicle/RememberVehicleButton";
 import { getCategoriesForVehicle, getCategory, getMake, getModel, getModelProductCount, modelYears } from "@/lib/catalog";
 import { countUk } from "@/lib/format";
+import { listingMetadata } from "@/lib/seo/listing-metadata";
 
 interface Props {
   params: Promise<{ make: string; model: string }>;
@@ -28,39 +28,37 @@ interface Props {
 const PRODUCT_FORMS: [string, string, string] = ["товар", "товари", "товарів"];
 
 const UNIVERSAL_LINKS: { slug: string; name: string }[] = [
-  { slug: "motorni-olyvy", name: "Моторні оливи" },
-  { slug: "shchitky-sklochysnyka", name: "Щітки склоочисника" },
+  { slug: "universalni-avtoaksesuary", name: "Універсальні автоаксесуари" },
+  { slug: "avtokhimiia", name: "Автохімія" },
   { slug: "avtolampy", name: "Автолампи" },
-  { slug: "akumuliatory", name: "Акумулятори" },
+  { slug: "sumky-orhanaizery-v-bahazhnyk", name: "Органайзери в багажник" },
 ];
-
-function clampDescription(text: string, max = 160): string {
-  if (text.length <= max) return text;
-  return `${text.slice(0, max - 1).replace(/\s+\S*$/, "")}…`;
-}
 
 function firstParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props, parent: ResolvingMetadata): Promise<Metadata> {
   const { make: makeSlug, model: modelSlug } = await params;
   const [make, model] = await Promise.all([getMake(makeSlug), getModel(makeSlug, modelSlug)]);
   if (!make || !model) return { title: "Авто не знайдено" };
 
-  const [sp, productCount] = await Promise.all([searchParams, getModelProductCount(model.id)]);
-  // an empty listing (no visible products for the model) must not be indexed — it is left out of the sitemap too
-  const noindex = hasListingParams(sp) || productCount === 0;
+  const [sp, productCount, parentMetadata] = await Promise.all([
+    searchParams,
+    getModelProductCount(model.id),
+    parent,
+  ]);
   // Supplier models may have no year range or body — keep the descriptor tidy when they are empty.
   const spec = [modelYears(model), model.body].filter(Boolean).join(", ");
-  return {
-    title: `Запчастини для ${make.name} ${model.name}`,
-    description: clampDescription(
-      `Запчастини для ${make.name} ${model.name}${spec ? ` (${spec})` : ""}: підбір за моделлю, перевірка за VIN, доставка по Україні за 1–3 дні.`,
-    ),
-    alternates: { canonical: `/avto/${make.slug}/${model.slug}` },
-    ...(noindex ? { robots: { index: false, follow: true } } : {}),
-  };
+  return listingMetadata({
+    title: `Автоаксесуари та тюнінг для ${make.name} ${model.name}`,
+    description: `Автоаксесуари та тюнінг для ${make.name} ${model.name}${spec ? ` (${spec})` : ""}: килимки, дефлектори, пороги, багажники — підбір за моделлю, доставка по Україні.`,
+    pathname: `/avto/${make.slug}/${model.slug}`,
+    searchParams: sp,
+    // an empty listing (no visible products for the model) must not be indexed — it is left out of the sitemap too
+    empty: productCount === 0,
+    images: parentMetadata.openGraph?.images,
+  });
 }
 
 export default async function ModelPage({ params, searchParams }: Props) {
@@ -101,7 +99,7 @@ export default async function ModelPage({ params, searchParams }: Props) {
 
         <header className="mt-4">
           <h1 className="page-title">
-            Запчастини для {make.name} {model.name}
+            Автоаксесуари та тюнінг для {make.name} {model.name}
           </h1>
           <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-ink-2">
             {years && <span className="tabular">{years}</span>}
@@ -116,8 +114,8 @@ export default async function ModelPage({ params, searchParams }: Props) {
         </header>
 
         {categories.length > 0 && (
-          <section className="mt-7" aria-label={`Категорії запчастин для ${label}`}>
-            <h2 className="mb-3 text-[15px] font-semibold text-ink">Запчастини за категорією</h2>
+          <section className="mt-7" aria-label={`Категорії товарів для ${label}`}>
+            <h2 className="mb-3 text-[15px] font-semibold text-ink">Товари за категорією</h2>
             <CategoryPills
               pathname={pathname}
               searchParams={sp}
@@ -161,7 +159,7 @@ export default async function ModelPage({ params, searchParams }: Props) {
               Універсальні товари
             </h2>
             <p className="mt-2 text-sm text-ink-2">
-              Багато витратних матеріалів підходять до будь-якого авто — їх не треба підбирати за моделлю:
+              Частина товарів підходить до будь-якого авто — їх не треба підбирати за моделлю:
             </p>
             <ul className="mt-3 flex flex-wrap gap-2">
               {UNIVERSAL_LINKS.map((link) => (
@@ -195,17 +193,16 @@ export default async function ModelPage({ params, searchParams }: Props) {
         <section className="mt-12 border-t border-line-soft pt-8 lg:mt-14">
           <div className="prose-af">
             <h2>
-              Запчастини для {make.name} {model.name}
+              Автоаксесуари для {make.name} {model.name}
             </h2>
             <p>
-              На цій сторінці зібрані деталі, сумісні з {make.name} {model.name}
+              На цій сторінці зібрані товари, сумісні з {make.name} {model.name}
               {spec ? ` (${spec})` : ""}. Оберіть категорію вгорі або скористайтеся фільтрами за виробником і ціною.
-              У картці товару вказані сумісні двигуни та оригінальні номери — зручно звірити з тим, що стоїть на
-              вашому авто.
+              У картці товару вказані сумісні моделі та роки випуску — зручно звірити зі своїм авто.
             </p>
             <p>
-              Не знайшли потрібну деталь? Напишіть нам або замовте дзвінок — менеджер підкаже аналог і перевірить
-              сумісність за VIN. Також дивіться всі запчастини для{" "}
+              Не знайшли потрібний товар? Напишіть нам або замовте дзвінок — менеджер допоможе з підбором і
+              перевірить сумісність за VIN. Також дивіться всі автоаксесуари для{" "}
               <Link href={`/avto/${make.slug}`}>{make.name}</Link> чи повернення до{" "}
               <Link href="/avto">підбору за авто</Link>.
             </p>

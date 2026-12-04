@@ -6,6 +6,7 @@ import {
   getBrandProductCount,
   getBrands,
   getCategories,
+  getCategoryProductCount,
   getMakeProductCount,
   getMakes,
   getModelProductCount,
@@ -75,16 +76,20 @@ async function taxonomySitemap(): Promise<MetadataRoute.Sitemap> {
     { url: url("/polityka-konfidentsiinosti"), changeFrequency: "yearly", priority: 0.3 },
   ];
 
-  const categoryEntries: Entry[] = categories.map((category) =>
-    dated({
-      url: url(`/catalog/${category.slug}`),
-      changeFrequency: "weekly",
-      priority: category.parentId ? 0.6 : 0.8,
-    }),
-  );
+  // Categories, makes, models and brands with no visible products render an empty listing (a soft 404 for
+  // Google, and noindex on the page itself) — they stay out of the sitemap until the supplier lists products
+  // again. A top-level group's count already includes its subcategories.
+  const categoryCounts = await Promise.all(categories.map((category) => getCategoryProductCount(category.id)));
+  const categoryEntries: Entry[] = categories
+    .filter((_, i) => categoryCounts[i] > 0)
+    .map((category) =>
+      dated({
+        url: url(`/catalog/${category.slug}`),
+        changeFrequency: "weekly",
+        priority: category.parentId ? 0.6 : 0.8,
+      }),
+    );
 
-  // Makes, models and brands with no visible products render an empty listing (a soft 404 for Google,
-  // and noindex on the page itself) — they stay out of the sitemap until the supplier lists products again.
   const vehicleGroups = await Promise.all(
     makes.map(async (make): Promise<Entry[]> => {
       if ((await getMakeProductCount(make.id)) === 0) return [];

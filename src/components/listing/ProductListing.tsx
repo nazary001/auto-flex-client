@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { notFound } from "next/navigation";
 import { ProductGrid } from "@/components/product/ProductGrid";
 import { Pagination } from "@/components/ui/Pagination";
 import { ActiveFilters, type FilterChip } from "@/components/listing/ActiveFilters";
@@ -99,6 +100,10 @@ export async function ProductListing({
     query.makeId ? getMakeById(query.makeId) : Promise.resolve(undefined),
     showCategories ? queryProducts({ ...query, categoryId: base.categoryId, page: 1 }) : Promise.resolve(null),
   ]);
+  // A page past the end (?page=9999) is a 404, not a copy of the last page. Every listing renders this
+  // outside any <Suspense>/loading.tsx, so the throw lands before the shell streams and the status is real.
+  // pageCount is ≥ 1, so page 1 of an empty listing still renders its empty state.
+  if (state.page > result.pageCount) notFound();
   const categoryFacets = categoryFacetsResult ? categoryFacetsResult.facets.categories : [];
 
   // A product is named after its primary vehicle, which may be a platform sibling of the car being

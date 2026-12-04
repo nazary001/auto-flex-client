@@ -1,14 +1,15 @@
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { VehicleBar } from "@/components/catalog/VehicleBar";
 import { ProductListing } from "@/components/listing/ProductListing";
-import { hasListingParams, type RawSearchParams } from "@/components/listing/params";
+import type { RawSearchParams } from "@/components/listing/params";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { getMake, getMakeProductCount, getModelProductCount, getModels, modelYears } from "@/lib/catalog";
 import { countUk } from "@/lib/format";
+import { listingMetadata } from "@/lib/seo/listing-metadata";
 
 interface Props {
   params: Promise<{ make: string }>;
@@ -18,27 +19,25 @@ interface Props {
 const MODEL_FORMS: [string, string, string] = ["модель", "моделі", "моделей"];
 const PRODUCT_FORMS: [string, string, string] = ["товар", "товари", "товарів"];
 
-function clampDescription(text: string, max = 160): string {
-  if (text.length <= max) return text;
-  return `${text.slice(0, max - 1).replace(/\s+\S*$/, "")}…`;
-}
-
-export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props, parent: ResolvingMetadata): Promise<Metadata> {
   const { make: makeSlug } = await params;
   const make = await getMake(makeSlug);
   if (!make) return { title: "Марку не знайдено" };
 
-  const [sp, productCount] = await Promise.all([searchParams, getMakeProductCount(make.id)]);
-  // an empty listing (no visible products for the make) must not be indexed — it is left out of the sitemap too
-  const noindex = hasListingParams(sp) || productCount === 0;
-  return {
-    title: `Запчастини для ${make.name}`,
-    description: clampDescription(
-      `Запчастини для ${make.name} (${make.country}): оригінал і аналоги за моделлю та поколінням. Перевірка сумісності за VIN, доставка по Україні за 1–3 дні.`,
-    ),
-    alternates: { canonical: `/avto/${make.slug}` },
-    ...(noindex ? { robots: { index: false, follow: true } } : {}),
-  };
+  const [sp, productCount, parentMetadata] = await Promise.all([
+    searchParams,
+    getMakeProductCount(make.id),
+    parent,
+  ]);
+  return listingMetadata({
+    title: `Автоаксесуари та тюнінг для ${make.name}`,
+    description: `Автоаксесуари та тюнінг для ${make.name}: килимки, дефлектори, пороги, багажники — підбір за моделлю, доставка по Україні.`,
+    pathname: `/avto/${make.slug}`,
+    searchParams: sp,
+    // an empty listing (no visible products for the make) must not be indexed — it is left out of the sitemap too
+    empty: productCount === 0,
+    images: parentMetadata.openGraph?.images,
+  });
 }
 
 export default async function MakePage({ params, searchParams }: Props) {
@@ -64,10 +63,10 @@ export default async function MakePage({ params, searchParams }: Props) {
         <Breadcrumbs items={[{ label: "Підбір за авто", href: "/avto" }, { label: make.name }]} />
 
         <header className="mt-4">
-          <h1 className="page-title">Запчастини для {make.name}</h1>
+          <h1 className="page-title">Автоаксесуари та тюнінг для {make.name}</h1>
           <p className="lead mt-2.5">
-            Оригінальні та аналогові запчастини для {make.name}. Оберіть покоління свого авто, щоб бачити лише
-            сумісні деталі, або скористайтеся фільтрами за категорією та виробником.
+            Автоаксесуари та тюнінг для {make.name}. Оберіть покоління свого авто, щоб бачити лише сумісні
+            товари, або скористайтеся фільтрами за категорією та виробником.
           </p>
           <p className="tabular mt-2 text-sm text-ink-3">
             {countUk(models.length, MODEL_FORMS)} · {countUk(productCount, PRODUCT_FORMS)} у каталозі
@@ -79,7 +78,7 @@ export default async function MakePage({ params, searchParams }: Props) {
             <SectionHeading
               as="h2"
               title={`Моделі ${make.name}`}
-              description="Оберіть покоління — показуватимемо лише сумісні запчастини"
+              description="Оберіть покоління — показуватимемо лише сумісні товари"
             />
             <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {modelCards.map(({ model, years, count }) => (
@@ -128,14 +127,14 @@ export default async function MakePage({ params, searchParams }: Props) {
 
         <section className="mt-12 border-t border-line-soft pt-8 lg:mt-14">
           <div className="prose-af">
-            <h2>Запчастини для {make.name}: як підібрати</h2>
+            <h2>Автоаксесуари для {make.name}: як підібрати</h2>
             <p>
-              Щоб деталь точно підійшла, оберіть покоління авто зі списку вище — ми враховуємо роки випуску та тип
-              кузова. У картці кожного товару вказані сумісні моделі та двигуни, а також оригінальні номери для
-              звірки. Знаєте артикул? Скористайтеся <Link href="/search">пошуком</Link> за номером.
+              Щоб товар точно підійшов, оберіть покоління авто зі списку вище — ми враховуємо роки випуску та тип
+              кузова. У картці кожного товару вказані сумісні моделі та роки випуску. Знаєте артикул?
+              Скористайтеся <Link href="/search">пошуком</Link> за номером.
             </p>
             <p>
-              Універсальні товари — оливи, фільтри-витратники, щітки, лампи — підходять до {make.name} незалежно
+              Універсальні товари — автохімія, автолампи, органайзери — підходять до {make.name} незалежно
               від покоління. Якщо сумніваєтеся, залиште заявку: менеджер перевірить сумісність за VIN перед
               відправленням зі складу постачальника.
             </p>

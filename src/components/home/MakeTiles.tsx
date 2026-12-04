@@ -9,7 +9,7 @@ export interface MakeTile {
   modelCount: number;
 }
 
-/** «Запчастини за маркою авто»: popular makes as tiles with their model count. */
+/** «Автоаксесуари за маркою авто»: popular makes as tiles with their model count. */
 export function MakeTiles({ items }: { items: MakeTile[] }) {
   if (items.length === 0) return null;
 
@@ -17,7 +17,7 @@ export function MakeTiles({ items }: { items: MakeTile[] }) {
     <section className="bg-mist-soft">
       <div className="container-page py-10 lg:py-14">
         <SectionHeading
-          title="Запчастини за маркою авто"
+          title="Автоаксесуари за маркою авто"
           description="Популярні марки на українському ринку — оберіть свою та перейдіть до сумісних деталей."
           action={{ label: "Усі марки", href: "/avto" }}
           className="mb-6"

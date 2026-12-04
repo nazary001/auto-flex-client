@@ -148,6 +148,33 @@ async function resolveTextMatch(db: Db, match: Filter<ProductDoc>): Promise<Filt
   return { ...base, _id: { $in: ids } };
 }
 
+/**
+ * One page of a sorted listing. `sinks` is computed, so no index can serve the sort and MongoDB keeps
+ * the first skip + limit rows in memory. Sorting whole documents hits the server's sort memory limit
+ * on deep pages of a large category (and Atlas Flex has no allowDiskUse), so only the sort keys are
+ * sorted and the page's documents are fetched by id afterwards.
+ */
+async function pageOfProducts(db: Db, match: Filter<ProductDoc>, sort: Sort, skip: number, limit: number): Promise<ProductDoc[]> {
+  const products = cols(db).products;
+  const sortKeys = Object.fromEntries(
+    Object.keys(sort)
+      .filter((key) => key !== "sinks" && key !== "_id")
+      .map((key) => [key, 1]),
+  );
+  const pipeline: Document[] = [
+    { $match: match },
+    { $project: { ...sortKeys, sinks: { $cond: [{ $eq: ["$stock", "out_of_stock"] }, 1, 0] } } },
+    { $sort: sort },
+    { $skip: skip },
+    { $limit: limit },
+    { $project: { _id: 1 } },
+  ];
+  const ids = (await products.aggregate<{ _id: string }>(pipeline).toArray()).map((row) => row._id);
+  if (ids.length === 0) return [];
+  const byId = new Map((await products.find({ _id: { $in: ids } }).toArray()).map((doc) => [doc._id, doc]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
+}
+
 export async function queryProducts(db: Db, query: ProductQuery): Promise<ProductQueryResult> {
   const tax = await getTaxonomy();
   const products = cols(db).products;
@@ -172,14 +199,7 @@ export async function queryProducts(db: Db, query: ProductQuery): Promise<Produc
 
   const pageCount = Math.max(1, Math.ceil(total / perPage));
   const page = Math.min(requestedPage, pageCount);
-  const pipeline: Document[] = [
-    { $match: match },
-    { $addFields: { sinks: { $cond: [{ $eq: ["$stock", "out_of_stock"] }, 1, 0] } } },
-    { $sort: sortFor(query.sort) },
-    { $skip: (page - 1) * perPage },
-    { $limit: perPage },
-  ];
-  const docs = await products.aggregate<ProductDoc>(pipeline).toArray();
+  const docs = await pageOfProducts(db, match, sortFor(query.sort), (page - 1) * perPage, perPage);
 
   const brands: FacetCount<Brand>[] = [];
   for (const row of brandRows) {
