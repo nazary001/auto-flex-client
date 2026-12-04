@@ -6,6 +6,7 @@ import { createReview } from "@/lib/server/db/repos/reviews";
 import { DEFAULT_SETTINGS, getSettings } from "@/lib/server/db/repos/settings";
 import { clean, notifyManagers } from "@/lib/server/notify";
 import { rejectReason } from "@/lib/server/rate-limit";
+import { orCallUs } from "@/lib/site";
 import type { CallbackKind } from "@/lib/types";
 
 /*
@@ -123,7 +124,7 @@ export async function POST(request: Request) {
       });
     } catch (error) {
       console.error("[TuningWorld] Не вдалося надіслати заявку менеджеру", error);
-      if (!stored) return fail("Не вдалося надіслати заявку. Спробуйте ще раз або зателефонуйте нам.", 502);
+      if (!stored) return fail(`Не вдалося надіслати заявку. Спробуйте ще раз${orCallUs()}.`, 502);
     }
   }
 

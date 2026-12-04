@@ -1,3 +1,5 @@
+import { orCallUs } from "@/lib/site";
+
 /** Result of a call to one of the store's JSON API routes */
 export type ApiResult<T extends object = object> = ({ ok: true } & T) | { ok: false; error: string };
 
@@ -19,7 +21,7 @@ export async function postJson<T extends object = object>(url: string, body: unk
     const message =
       typeof data === "object" && data !== null && typeof (data as { error?: unknown }).error === "string"
         ? (data as { error: string }).error
-        : "Сталася помилка. Спробуйте ще раз або зателефонуйте нам.";
+        : `Сталася помилка. Спробуйте ще раз${orCallUs()}.`;
     return { ok: false, error: message };
   } catch {
     return { ok: false, error: "Немає з'єднання із сервером. Перевірте інтернет і спробуйте ще раз." };

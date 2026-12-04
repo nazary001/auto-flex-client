@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, CircleCheckBig, Info, PackageSearch, PhoneCall, Truck } from "lucide-react";
+import { CONTACT_FORM_HREF } from "@/components/info/ContactWays";
 import { buttonClass } from "@/components/ui/Button";
 import { site } from "@/lib/site";
 
@@ -48,8 +49,11 @@ export default async function CheckoutSuccessPage({
           <div className="grid gap-2">
             <h1 className="page-title">Немає даних про замовлення</h1>
             <p className="lead mx-auto">
-              Сторінку відкрито без номера замовлення. Якщо ви щойно оформили замовлення, перевірте його в кабінеті або
-              напишіть нам — підкажемо статус.
+              Сторінку відкрито без номера замовлення. Якщо ви щойно оформили замовлення, перевірте його в кабінеті або{" "}
+              <Link href={CONTACT_FORM_HREF} className="link">
+                напишіть нам
+              </Link>{" "}
+              — підкажемо статус.
             </p>
           </div>
           <div className="flex flex-wrap justify-center gap-3">
@@ -114,9 +118,15 @@ export default async function CheckoutSuccessPage({
 
         <p className="mt-6 text-center text-sm text-ink-3">
           Виникли питання?{" "}
-          <a href={site.phone.href} className="link font-medium">
-            {site.phone.label}
-          </a>
+          {site.phone ? (
+            <a href={site.phone.href} className="link font-medium">
+              {site.phone.label}
+            </a>
+          ) : (
+            <Link href={CONTACT_FORM_HREF} className="link font-medium">
+              Напишіть нам
+            </Link>
+          )}
         </p>
       </div>
     </div>

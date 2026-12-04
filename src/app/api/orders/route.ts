@@ -10,6 +10,7 @@ import { addOrderEvent, createOrder } from "@/lib/server/db/repos/orders";
 import { DEFAULT_SETTINGS, getSettings } from "@/lib/server/db/repos/settings";
 import { clean, notifyManagers } from "@/lib/server/notify";
 import { rejectReason } from "@/lib/server/rate-limit";
+import { orCallUs } from "@/lib/site";
 import { variantCost } from "@/lib/server/suppliers/ddtuning/mapping";
 import type { DeliveryMethod, PaymentMethod } from "@/lib/types";
 
@@ -101,7 +102,7 @@ export async function POST(request: Request) {
     db = await getDb();
   } catch (error) {
     console.error("[TuningWorld] База даних недоступна під час оформлення замовлення", error);
-    return fail("Магазин тимчасово недоступний. Спробуйте за хвилину або зателефонуйте нам.", 503);
+    return fail(`Магазин тимчасово недоступний. Спробуйте за хвилину${orCallUs()}.`, 503);
   }
   let settings = DEFAULT_SETTINGS;
   try {
@@ -253,7 +254,7 @@ export async function POST(request: Request) {
     } catch (error) {
       console.error("[TuningWorld] Не вдалося надіслати замовлення менеджеру", error);
       if (!orderId) {
-        return fail("Не вдалося оформити замовлення. Спробуйте ще раз або зателефонуйте нам.", 502);
+        return fail(`Не вдалося оформити замовлення. Спробуйте ще раз${orCallUs()}.`, 502);
       }
       try {
         await addOrderEvent(db, orderId, "notify_failed", STOREFRONT_ACTOR, "Сповіщення менеджерам не доставлено");

@@ -14,10 +14,25 @@ import {
   type DeliveryTerms,
   type ProductJsonLdInput,
 } from "@/lib/seo/structured-data";
-import { site } from "@/lib/site";
+import { site, type SiteContacts } from "@/lib/site";
 
 const NO_FLAT_RATE: DeliveryTerms = { handlingDays: [1, 3], transitDays: [1, 3], flatRateUah: null };
 const FLAT_RATE: DeliveryTerms = { handlingDays: [1, 2], transitDays: [1, 4], flatRateUah: 90 };
+const NO_CONTACTS: SiteContacts = {
+  phone: null,
+  email: null,
+  socials: { telegram: null, viber: null, instagram: null, facebook: null },
+};
+const ALL_CONTACTS: SiteContacts = {
+  phone: { label: "+38 (044) 123-45-67", href: "tel:+380441234567" },
+  email: "shop@example.com",
+  socials: {
+    telegram: "https://t.me/example",
+    viber: "viber://chat?number=%2B380441234567",
+    instagram: "https://www.instagram.com/example",
+    facebook: null,
+  },
+};
 
 function input(overrides: Partial<ProductJsonLdInput["product"]> = {}, extra: Partial<ProductJsonLdInput> = {}): ProductJsonLdInput {
   return {
@@ -196,9 +211,40 @@ describe("organizationJsonLd / websiteJsonLd", () => {
     });
   });
 
+  it("leaves out telephone, email, contactPoint and sameAs while no contacts are published", () => {
+    const org = organizationJsonLd(NO_FLAT_RATE, NO_CONTACTS);
+    expect(org).not.toHaveProperty("telephone");
+    expect(org).not.toHaveProperty("email");
+    expect(org).not.toHaveProperty("contactPoint");
+    expect(org).not.toHaveProperty("sameAs");
+  });
+
+  it("publishes the contacts that are set, with only web social profiles in sameAs", () => {
+    const org = organizationJsonLd(NO_FLAT_RATE, ALL_CONTACTS);
+    expect(org).toMatchObject({
+      telephone: "+380441234567",
+      email: "shop@example.com",
+      contactPoint: {
+        "@type": "ContactPoint",
+        contactType: "customer service",
+        telephone: "+380441234567",
+        email: "shop@example.com",
+        areaServed: "UA",
+      },
+    });
+    expect(org.sameAs).toEqual(["https://t.me/example", "https://www.instagram.com/example"]);
+  });
+
+  it("emits a contactPoint with only the channel that is set", () => {
+    const org = organizationJsonLd(NO_FLAT_RATE, { ...NO_CONTACTS, email: "shop@example.com" });
+    expect(org.contactPoint).toMatchObject({ email: "shop@example.com" });
+    expect(org.contactPoint).not.toHaveProperty("telephone");
+    expect(org).not.toHaveProperty("sameAs");
+  });
+
   it("lists only web social profiles and no placeholder legal details", () => {
     const org = organizationJsonLd() as Record<string, unknown>;
-    for (const url of org.sameAs as string[]) expect(url).toMatch(/^https?:\/\//);
+    for (const url of (org.sameAs as string[] | undefined) ?? []) expect(url).toMatch(/^https?:\/\//);
     expect(org).not.toHaveProperty("address");
     expect(org).not.toHaveProperty("taxID");
     expect(org).not.toHaveProperty("legalName");

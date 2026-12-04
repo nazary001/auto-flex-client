@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { ContactWays } from "@/components/info/ContactWays";
 import { InfoHeader, InfoSection, Prose, TableOfContents } from "@/components/info/InfoContent";
 import { sellerName, site } from "@/lib/site";
 
@@ -127,7 +127,7 @@ export default function PolitykaPage() {
             <li>вимагати видалення даних або відкликати згоду на їх обробку;</li>
             <li>заперечувати проти обробки у випадках, передбачених законом.</li>
           </ul>
-          <p>Щоб скористатися цими правами, зв’яжіться з нами за контактами, указаними нижче.</p>
+          <p>Щоб скористатися цими правами, зв’яжіться з нами одним зі способів, наведених у розділі «Контакти» нижче.</p>
         </Prose>
       </InfoSection>
 
@@ -143,9 +143,7 @@ export default function PolitykaPage() {
       <InfoSection id="kontakty" title="Контакти">
         <Prose>
           <p>
-            З питань обробки персональних даних пишіть на <a href={`mailto:${site.email}`}>{site.email}</a> або
-            телефонуйте <a href={site.phone.href}>{site.phone.label}</a>. Інші способи зв’язку — на сторінці{" "}
-            <Link href="/kontakty">«Контакти»</Link>.
+            З питань обробки персональних даних зв’яжіться з нами <ContactWays />.
           </p>
         </Prose>
       </InfoSection>

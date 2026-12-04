@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ContactWays } from "@/components/info/ContactWays";
 import { InfoHeader, InfoSection, Prose, SellerDetails, TableOfContents } from "@/components/info/InfoContent";
 import { sellerName, site } from "@/lib/site";
 
@@ -74,9 +75,8 @@ export default function DohovirOfertyPage() {
       <InfoSection id="zamovlennia" title="Оформлення замовлення">
         <Prose>
           <p>
-            Замовлення оформлюється самостійно на сайті або за телефоном{" "}
-            <a href={site.phone.href}>{site.phone.label}</a>. Покупець надає достовірні дані, потрібні для обробки й
-            доставки замовлення.
+            Замовлення оформлюється самостійно на сайті або за допомогою менеджера: зв’яжіться з нами{" "}
+            <ContactWays />. Покупець надає достовірні дані, потрібні для обробки й доставки замовлення.
           </p>
           <p>
             Після оформлення менеджер підтверджує замовлення та, за потреби, перевіряє сумісність товару з автомобілем

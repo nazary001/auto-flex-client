@@ -1,3 +1,5 @@
+import { orCallUs } from "@/lib/site";
+
 /*
  * Small in-memory limiter for the public POST endpoints (orders, call-back requests).
  * It stops accidental loops and casual flooding of the managers' chat. It is per server
@@ -26,7 +28,7 @@ export function rejectReason(request: Request): { status: number; error: string 
   const recent = (hits.get(key) ?? []).filter((time) => now - time < WINDOW_MS);
   if (recent.length >= MAX_REQUESTS) {
     hits.set(key, recent);
-    return { status: 429, error: "Забагато запитів. Спробуйте за кілька хвилин або зателефонуйте нам." };
+    return { status: 429, error: `Забагато запитів. Спробуйте за кілька хвилин${orCallUs()}.` };
   }
   recent.push(now);
   hits.set(key, recent);

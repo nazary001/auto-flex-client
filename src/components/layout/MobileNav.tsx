@@ -6,7 +6,7 @@ import { BadgePercent, CarFront, ChevronDown, Clock, Factory, Mail, Menu, Newspa
 import { CategoryIcon, SocialIcon } from "@/components/icons";
 import { buttonClass } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
-import { site, topNav } from "@/lib/site";
+import { site, socialLinks, topNav } from "@/lib/site";
 import type { NavData } from "./nav-data";
 import { CallbackButton } from "./CallbackButton";
 
@@ -16,6 +16,9 @@ const primaryLinks = [
   { href: "/aktsii", label: "Акції та знижки", icon: BadgePercent },
   { href: "/blog", label: "Блог", icon: Newspaper },
 ] as const;
+
+/** Social icons in the drawer (Facebook stays in the footer) */
+const socials = socialLinks(["telegram", "viber", "instagram"]);
 
 export function MobileNav({ data }: { data: NavData }) {
   const [open, setOpen] = useState(false);
@@ -112,50 +115,42 @@ export function MobileNav({ data }: { data: NavData }) {
 
           {/* Contacts */}
           <div className="border-t border-line-soft bg-mist-soft px-4 py-4">
-            <a href={site.phone.href} className="flex items-center gap-2 text-lg font-bold text-ink">
-              <Phone aria-hidden className="size-5 text-brand-700" strokeWidth={1.75} />
-              <span className="tabular">{site.phone.label}</span>
-            </a>
+            {site.phone ? (
+              <a href={site.phone.href} className="mb-3 flex items-center gap-2 text-lg font-bold text-ink">
+                <Phone aria-hidden className="size-5 text-brand-700" strokeWidth={1.75} />
+                <span className="tabular">{site.phone.label}</span>
+              </a>
+            ) : null}
 
-            <CallbackButton className={buttonClass({ variant: "secondary", block: true, className: "mt-3" })}>
+            <CallbackButton className={buttonClass({ variant: "secondary", block: true })}>
               Замовити дзвінок
             </CallbackButton>
 
-            <div className="mt-3 flex flex-wrap gap-2">
-              <a
-                href={site.socials.telegram}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Telegram"
-                className="grid size-10 place-content-center rounded-full bg-white text-brand-700 ring-1 ring-line-soft transition-colors hover:bg-brand-50"
-              >
-                <SocialIcon name="telegram" className="size-5" />
-              </a>
-              <a
-                href={site.socials.viber}
-                aria-label="Viber"
-                className="grid size-10 place-content-center rounded-full bg-white text-brand-700 ring-1 ring-line-soft transition-colors hover:bg-brand-50"
-              >
-                <SocialIcon name="viber" className="size-5" />
-              </a>
-              <a
-                href={site.socials.instagram}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Instagram"
-                className="grid size-10 place-content-center rounded-full bg-white text-brand-700 ring-1 ring-line-soft transition-colors hover:bg-brand-50"
-              >
-                <SocialIcon name="instagram" className="size-5" />
-              </a>
-            </div>
+            {socials.length ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {socials.map((social) => (
+                  <a
+                    key={social.name}
+                    href={social.href}
+                    {...(social.external ? { target: "_blank", rel: "noreferrer" } : {})}
+                    aria-label={social.label}
+                    className="grid size-10 place-content-center rounded-full bg-white text-brand-700 ring-1 ring-line-soft transition-colors hover:bg-brand-50"
+                  >
+                    <SocialIcon name={social.name} className="size-5" />
+                  </a>
+                ))}
+              </div>
+            ) : null}
 
-            <a
-              href={`mailto:${site.email}`}
-              className="mt-3 flex items-center gap-2 text-sm text-ink-2 transition-colors hover:text-brand-700"
-            >
-              <Mail aria-hidden className="size-4 text-brand-700" strokeWidth={1.75} />
-              {site.email}
-            </a>
+            {site.email ? (
+              <a
+                href={`mailto:${site.email}`}
+                className="mt-3 flex items-center gap-2 text-sm text-ink-2 transition-colors hover:text-brand-700"
+              >
+                <Mail aria-hidden className="size-4 text-brand-700" strokeWidth={1.75} />
+                {site.email}
+              </a>
+            ) : null}
 
             <div className="mt-3 flex items-start gap-2 text-sm text-ink-3">
               <Clock aria-hidden className="mt-0.5 size-4 shrink-0 text-brand-700" strokeWidth={1.75} />

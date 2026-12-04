@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PackageCheck, Truck } from "lucide-react";
+import { ContactWays } from "@/components/info/ContactWays";
 import { InfoContactCard } from "@/components/info/InfoContactCard";
 import { InfoCallout, InfoCard, InfoHeader, InfoSection, Prose, TableOfContents } from "@/components/info/InfoContent";
 import { Accordion } from "@/components/ui/Accordion";
@@ -69,8 +70,7 @@ export default function PovernenniaPage() {
         <Prose>
           <ol>
             <li>
-              Зв’яжіться з нами впродовж {site.returnDays} днів — за телефоном{" "}
-              <a href={site.phone.href}>{site.phone.label}</a> або в месенджері. Назвіть номер замовлення й причину
+              Зв’яжіться з нами впродовж {site.returnDays} днів — <ContactWays />. Назвіть номер замовлення й причину
               повернення.
             </li>
             <li>Менеджер підтвердить повернення та надасть подальші інструкції й адресу відправлення.</li>

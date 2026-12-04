@@ -10,7 +10,7 @@ import {
   getSubcategories,
   getTopCategories,
 } from "@/lib/catalog";
-import { site, topNav } from "@/lib/site";
+import { MESSENGER_KEYS, site, socialLinks, topNav } from "@/lib/site";
 import { AccountLink } from "./AccountLink";
 import { BackToTop } from "./BackToTop";
 import { BottomTabBar } from "./BottomTabBar";
@@ -56,6 +56,7 @@ async function getNavData(): Promise<NavData> {
 
 export async function Header() {
   const nav = await getNavData();
+  const messengers = socialLinks(MESSENGER_KEYS);
 
   return (
     <>
@@ -78,25 +79,36 @@ export async function Header() {
               <Clock aria-hidden className="size-3.5 text-brand-400" strokeWidth={2} />
               {site.scheduleShort}
             </span>
-            <span aria-hidden className="h-3.5 w-px bg-white/20" />
-            <div className="flex items-center gap-0.5">
-              <a
-                href={site.socials.telegram}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Ми в Telegram"
-                className="grid size-7 place-content-center rounded-full transition-colors hover:bg-white/10 hover:text-white"
-              >
-                <SocialIcon name="telegram" className="size-[18px]" />
-              </a>
-              <a
-                href={site.socials.viber}
-                aria-label="Ми у Viber"
-                className="grid size-7 place-content-center rounded-full transition-colors hover:bg-white/10 hover:text-white"
-              >
-                <SocialIcon name="viber" className="size-[18px]" />
-              </a>
-            </div>
+            {/* Below xl the main header has no room for the contact block, so the call-back lives here */}
+            {site.phone ? null : (
+              <>
+                <span aria-hidden className="h-3.5 w-px bg-white/20 xl:hidden" />
+                {/* The modal is not portaled: the wrapper resets the bar's 13px text size it would inherit */}
+                <span className="contents text-base xl:hidden">
+                  <CallbackButton className="text-[13px] whitespace-nowrap transition-colors hover:text-white">
+                    Замовити дзвінок
+                  </CallbackButton>
+                </span>
+              </>
+            )}
+            {messengers.length ? (
+              <>
+                <span aria-hidden className="h-3.5 w-px bg-white/20" />
+                <div className="flex items-center gap-0.5">
+                  {messengers.map((link) => (
+                    <a
+                      key={link.name}
+                      href={link.href}
+                      {...(link.external ? { target: "_blank", rel: "noreferrer" } : {})}
+                      aria-label={`Ми ${link.name === "viber" ? "у" : "в"} ${link.label}`}
+                      className="grid size-7 place-content-center rounded-full transition-colors hover:bg-white/10 hover:text-white"
+                    >
+                      <SocialIcon name={link.name} className="size-[18px]" />
+                    </a>
+                  ))}
+                </div>
+              </>
+            ) : null}
           </div>
         </div>
       </div>
@@ -115,16 +127,25 @@ export async function Header() {
             <HeaderSearch instanceId="desktop" className="min-w-0 flex-1" />
 
             <div className="hidden shrink-0 xl:block">
-              <PhoneLink
-                href={site.phone.href}
-                className="flex items-center gap-1.5 text-[15px] font-bold whitespace-nowrap text-ink transition-colors hover:text-brand-700"
-              >
-                <Phone aria-hidden className="size-4 text-brand-700" strokeWidth={2} />
-                <span className="tabular">{site.phone.label}</span>
-              </PhoneLink>
-              <CallbackButton className="mt-0.5 ml-[1.5rem] block text-[13px] font-medium text-brand-600 transition-colors hover:text-brand-800 hover:underline">
-                Замовити дзвінок
-              </CallbackButton>
+              {site.phone ? (
+                <>
+                  <PhoneLink
+                    href={site.phone.href}
+                    className="flex items-center gap-1.5 text-[15px] font-bold whitespace-nowrap text-ink transition-colors hover:text-brand-700"
+                  >
+                    <Phone aria-hidden className="size-4 text-brand-700" strokeWidth={2} />
+                    <span className="tabular">{site.phone.label}</span>
+                  </PhoneLink>
+                  <CallbackButton className="mt-0.5 ml-[1.5rem] block text-[13px] font-medium text-brand-600 transition-colors hover:text-brand-800 hover:underline">
+                    Замовити дзвінок
+                  </CallbackButton>
+                </>
+              ) : (
+                <CallbackButton className="flex items-center gap-1.5 text-[15px] font-bold whitespace-nowrap text-ink transition-colors hover:text-brand-700">
+                  <Phone aria-hidden className="size-4 text-brand-700" strokeWidth={2} />
+                  Замовити дзвінок
+                </CallbackButton>
+              )}
             </div>
 
             <span aria-hidden className="hidden h-10 w-px bg-line-soft xl:block" />
@@ -144,13 +165,22 @@ export async function Header() {
             <Link href="/" aria-label="TuningWorld — на головну" className="mr-auto shrink-0">
               <Logo className="h-6 w-auto" />
             </Link>
-            <PhoneLink
-              href={site.phone.href}
-              aria-label={`Зателефонувати: ${site.phone.label}`}
-              className="grid size-10 place-content-center rounded-full text-ink transition-colors hover:bg-mist hover:text-brand-700"
-            >
-              <Phone aria-hidden className="size-6" strokeWidth={1.75} />
-            </PhoneLink>
+            {site.phone ? (
+              <PhoneLink
+                href={site.phone.href}
+                aria-label={`Зателефонувати: ${site.phone.label}`}
+                className="grid size-10 place-content-center rounded-full text-ink transition-colors hover:bg-mist hover:text-brand-700"
+              >
+                <Phone aria-hidden className="size-6" strokeWidth={1.75} />
+              </PhoneLink>
+            ) : (
+              <CallbackButton
+                aria-label="Замовити дзвінок"
+                className="grid size-10 place-content-center rounded-full text-ink transition-colors hover:bg-mist hover:text-brand-700"
+              >
+                <Phone aria-hidden className="size-6" strokeWidth={1.75} />
+              </CallbackButton>
+            )}
             <CartLink />
           </div>
           <div className="pb-3">

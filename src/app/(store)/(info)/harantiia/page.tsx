@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Camera, FileText, Hash } from "lucide-react";
+import { ContactWays } from "@/components/info/ContactWays";
 import { InfoContactCard } from "@/components/info/InfoContactCard";
 import { InfoCallout, InfoCard, InfoHeader, InfoSection, Prose, TableOfContents } from "@/components/info/InfoContent";
 import { Accordion } from "@/components/ui/Accordion";
-import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Гарантія",
@@ -94,10 +94,12 @@ export default function HarantiiaPage() {
           <p>Далі процедура така:</p>
           <ol>
             <li>
-              Зв’яжіться з нами за телефоном <a href={site.phone.href}>{site.phone.label}</a> або в месенджері й опишіть
-              проблему.
+              Зв’яжіться з нами <ContactWays /> та опишіть проблему.
             </li>
-            <li>Надішліть номер замовлення, фото чи відео дефекту та, за потреби, висновок СТО.</li>
+            <li>
+              Менеджер попросить номер замовлення, фото чи відео дефекту та, за потреби, висновок СТО й підкаже, як їх
+              надіслати.
+            </li>
             <li>Ми передамо звернення постачальнику або виробнику для перевірки деталі.</li>
             <li>За результатами розгляду узгодимо заміну, ремонт або повернення коштів.</li>
           </ol>

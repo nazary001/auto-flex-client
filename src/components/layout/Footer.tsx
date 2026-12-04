@@ -3,18 +3,13 @@ import { PhoneLink } from "@/components/layout/PhoneLink";
 import { Clock, Mail, Phone } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { BenefitIcon, SocialIcon } from "@/components/icons";
-import { benefits, footerNav, site } from "@/lib/site";
+import { cn } from "@/lib/cn";
+import { benefits, footerNav, site, socialLinks } from "@/lib/site";
 import { CallbackButton } from "./CallbackButton";
-
-const socialLinks = [
-  { name: "telegram", href: site.socials.telegram, label: "Telegram", external: true },
-  { name: "viber", href: site.socials.viber, label: "Viber", external: false },
-  { name: "instagram", href: site.socials.instagram, label: "Instagram", external: true },
-  { name: "facebook", href: site.socials.facebook, label: "Facebook", external: true },
-] as const;
 
 export function Footer() {
   const year = new Date().getFullYear();
+  const socials = socialLinks();
 
   return (
     <footer className="bg-stripes-navy text-white/70">
@@ -45,25 +40,29 @@ export function Footer() {
             постачальників.
           </p>
 
-          <PhoneLink
-            href={site.phone.href}
-            className="mt-5 flex items-center gap-2 text-lg font-bold text-white transition-colors hover:text-brand-300"
-          >
-            <Phone aria-hidden className="size-5 text-brand-400" strokeWidth={2} />
-            <span className="tabular">{site.phone.label}</span>
-          </PhoneLink>
+          {site.phone ? (
+            <PhoneLink
+              href={site.phone.href}
+              className="mt-5 flex items-center gap-2 text-lg font-bold text-white transition-colors hover:text-brand-300"
+            >
+              <Phone aria-hidden className="size-5 text-brand-400" strokeWidth={2} />
+              <span className="tabular">{site.phone.label}</span>
+            </PhoneLink>
+          ) : null}
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-2", site.phone ? "mt-3" : "mt-5")}>
             <CallbackButton className="inline-flex h-9 items-center gap-2 rounded-btn border border-white/20 px-3.5 text-sm font-semibold text-white transition-colors hover:border-white/40 hover:bg-white/10">
               Замовити дзвінок
             </CallbackButton>
-            <a
-              href={`mailto:${site.email}`}
-              className="inline-flex items-center gap-2 text-sm text-white/70 transition-colors hover:text-white"
-            >
-              <Mail aria-hidden className="size-4 text-brand-400" strokeWidth={1.75} />
-              {site.email}
-            </a>
+            {site.email ? (
+              <a
+                href={`mailto:${site.email}`}
+                className="inline-flex items-center gap-2 text-sm text-white/70 transition-colors hover:text-white"
+              >
+                <Mail aria-hidden className="size-4 text-brand-400" strokeWidth={1.75} />
+                {site.email}
+              </a>
+            ) : null}
           </div>
 
           <div className="mt-4 flex items-start gap-2 text-[13px] text-white/60">
@@ -78,19 +77,21 @@ export function Footer() {
             </ul>
           </div>
 
-          <div className="mt-5 flex flex-wrap gap-2">
-            {socialLinks.map((social) => (
-              <a
-                key={social.name}
-                href={social.href}
-                aria-label={social.label}
-                {...(social.external ? { target: "_blank", rel: "noreferrer" } : {})}
-                className="grid size-9 place-content-center rounded-full bg-white/5 text-white/80 ring-1 ring-white/10 transition-colors hover:bg-white/10 hover:text-white"
-              >
-                <SocialIcon name={social.name} className="size-[18px]" />
-              </a>
-            ))}
-          </div>
+          {socials.length ? (
+            <div className="mt-5 flex flex-wrap gap-2">
+              {socials.map((social) => (
+                <a
+                  key={social.name}
+                  href={social.href}
+                  aria-label={social.label}
+                  {...(social.external ? { target: "_blank", rel: "noreferrer" } : {})}
+                  className="grid size-9 place-content-center rounded-full bg-white/5 text-white/80 ring-1 ring-white/10 transition-colors hover:bg-white/10 hover:text-white"
+                >
+                  <SocialIcon name={social.name} className="size-[18px]" />
+                </a>
+              ))}
+            </div>
+          ) : null}
         </div>
 
         {/* Navigation columns */}

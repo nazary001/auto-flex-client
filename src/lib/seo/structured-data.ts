@@ -11,7 +11,7 @@ import {
   schemaAvailability,
   truncateText,
 } from "@/lib/seo/merchant";
-import { site } from "@/lib/site";
+import { site, SOCIAL_KEYS, socialLinks, type SiteContacts } from "@/lib/site";
 import type { Product, Review, StockStatus } from "@/lib/types";
 
 /*
@@ -63,8 +63,10 @@ function shippingRate(value: number): JsonLdObject {
 const shippingDestination = { "@type": "DefinedRegion", addressCountry: COUNTRY };
 
 /** Social profiles Google can crawl (messenger deep links such as viber: are not profiles) */
-function socialProfiles(): string[] {
-  return Object.values(site.socials).filter((url) => /^https?:\/\//.test(url));
+function socialProfiles(socials: SiteContacts["socials"]): string[] {
+  return socialLinks(SOCIAL_KEYS, socials)
+    .filter((link) => link.external)
+    .map((link) => link.href);
 }
 
 /** Shop-wide return policy (OnlineStore.hasMerchantReturnPolicy) — mirrors the /povernennia page */
@@ -105,9 +107,18 @@ export function shippingServiceJsonLd(delivery: DeliveryTerms = site.delivery): 
 /**
  * The store as an OnlineStore. Address, tax id and legal name are left out on purpose: site.legal is
  * optional (null while no ФОП / ТОВ is registered), and adding them is a separate decision once it is set.
+ * Phone, email and social profiles are optional too: telephone, email, contactPoint and sameAs appear only
+ * when there is something real to put in them.
  */
-export function organizationJsonLd(delivery: DeliveryTerms = site.delivery): JsonLdObject {
-  const telephone = site.phone.href.replace(/^tel:/, "");
+export function organizationJsonLd(
+  delivery: DeliveryTerms = site.delivery,
+  contacts: SiteContacts = site,
+): JsonLdObject {
+  const channels: JsonLdObject = {
+    ...(contacts.email ? { email: contacts.email } : {}),
+    ...(contacts.phone ? { telephone: contacts.phone.href.replace(/^tel:/, "") } : {}),
+  };
+  const sameAs = socialProfiles(contacts.socials);
   return {
     "@context": CONTEXT,
     "@type": "OnlineStore",
@@ -116,17 +127,19 @@ export function organizationJsonLd(delivery: DeliveryTerms = site.delivery): Jso
     url: `${site.url}/`,
     logo: `${site.url}/logo-512.png`,
     description: site.tagline,
-    email: site.email,
-    telephone,
-    contactPoint: {
-      "@type": "ContactPoint",
-      contactType: "customer service",
-      telephone,
-      email: site.email,
-      areaServed: COUNTRY,
-      availableLanguage: ["uk"],
-    },
-    sameAs: socialProfiles(),
+    ...channels,
+    ...(Object.keys(channels).length
+      ? {
+          contactPoint: {
+            "@type": "ContactPoint",
+            contactType: "customer service",
+            ...channels,
+            areaServed: COUNTRY,
+            availableLanguage: ["uk"],
+          },
+        }
+      : {}),
+    ...(sameAs.length ? { sameAs } : {}),
     hasMerchantReturnPolicy: organizationReturnPolicyJsonLd(),
     hasShippingService: shippingServiceJsonLd(delivery),
   };

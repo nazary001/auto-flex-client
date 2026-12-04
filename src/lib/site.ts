@@ -1,6 +1,7 @@
 /**
- * Store-wide settings. Contacts below are placeholders from the brandbook —
- * replace them with the real ones before launch.
+ * Store-wide settings. The shop's phone, email and social links are optional (null = not published);
+ * every block that shows them hides itself, and the reader is pointed to the «Замовити дзвінок» call-back
+ * and the contact form on /kontakty instead.
  */
 export const site = {
   name: "TuningWorld",
@@ -9,8 +10,13 @@ export const site = {
     "Інтернет-магазин автоаксесуарів і тюнінгу TuningWorld: дефлектори, килимки, хром-накладки та багажники на дах, підібрані під конкретну модель авто. Доставка по Україні за 1–3 дні.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://tuningworld.com.ua",
   domainLabel: "tuningworld.com.ua",
-  phone: { label: "+38 (097) 123-45-67", href: "tel:+380971234567" },
-  email: "info@autoflex.ua",
+  /**
+   * Shop phone, e.g. { label: "+38 (0XX) XXX-XX-XX", href: "tel:+380XXXXXXXXX" }. null — not published:
+   * the UI falls back to the call-back and contact forms.
+   */
+  phone: null as SitePhone | null,
+  /** Shop email, e.g. "info@tuningworld.com.ua". null — not published (same fallback as the phone). */
+  email: null as string | null,
   schedule: [
     { days: "Пн–Пт", hours: "9:00–19:00" },
     { days: "Сб", hours: "10:00–16:00" },
@@ -18,12 +24,17 @@ export const site = {
   ],
   scheduleShort: "Пн–Пт 9:00–19:00, Сб 10:00–16:00",
   city: "Україна, відправка зі складів постачальників",
+  /**
+   * Messenger and social links: full https URLs (e.g. "https://t.me/…", "https://www.instagram.com/…");
+   * Viber may also be a deep link "viber://chat?number=%2B380XXXXXXXXX". null — not published: the icon
+   * is hidden everywhere and the profile is not listed in the structured data.
+   */
   socials: {
-    telegram: "https://t.me/autoflex_ua",
-    viber: "viber://chat?number=%2B380971234567",
-    instagram: "https://www.instagram.com/autoflex.ua",
-    facebook: "https://www.facebook.com/autoflex.ua",
-  },
+    telegram: null,
+    viber: null,
+    instagram: null,
+    facebook: null,
+  } as SiteSocials,
   /**
    * Free delivery threshold, UAH. 0 — delivery is always paid by the buyer at carrier rates
    * and the UI shows no free-delivery promises. Set e.g. 3000 to enable the promo line.
@@ -74,6 +85,71 @@ export interface SellerLegal {
 export function sellerName(grammaticalCase: "nominative" | "genitive", legal: SellerLegal | null = site.legal): string {
   if (legal) return grammaticalCase === "genitive" ? (legal.entityGenitive ?? legal.entity) : legal.entity;
   return `${grammaticalCase === "genitive" ? "інтернет-магазину" : "інтернет-магазин"} ${site.name}`;
+}
+
+/** The shop's phone: label as printed, href as dialled */
+export interface SitePhone {
+  /** e.g. «+38 (0XX) XXX-XX-XX» */
+  label: string;
+  /** e.g. «tel:+380XXXXXXXXX» */
+  href: string;
+}
+
+export type SocialKey = "telegram" | "viber" | "instagram" | "facebook";
+
+/** Messenger and social links; null — not published */
+export type SiteSocials = Record<SocialKey, string | null>;
+
+/** The contact fields the helpers below read; defaults to site, overridable for tests */
+export interface SiteContacts {
+  phone: SitePhone | null;
+  email: string | null;
+  socials: SiteSocials;
+}
+
+export interface SocialLink {
+  name: SocialKey;
+  label: string;
+  href: string;
+  /** A web profile that opens in a new tab, as opposed to an app deep link such as viber: */
+  external: boolean;
+}
+
+const SOCIAL_LABELS: Record<SocialKey, string> = {
+  telegram: "Telegram",
+  viber: "Viber",
+  instagram: "Instagram",
+  facebook: "Facebook",
+};
+
+/** All social links in display order */
+export const SOCIAL_KEYS: readonly SocialKey[] = ["telegram", "viber", "instagram", "facebook"];
+
+/** Messengers a customer can write to directly — shown next to the phone */
+export const MESSENGER_KEYS: readonly SocialKey[] = ["telegram", "viber"];
+
+/** The social links that are set, in the given order; unset (null or empty) ones are skipped */
+export function socialLinks(
+  names: readonly SocialKey[] = SOCIAL_KEYS,
+  socials: SiteSocials = site.socials,
+): SocialLink[] {
+  return names.flatMap((name) => {
+    const href = socials[name];
+    return href ? [{ name, label: SOCIAL_LABELS[name], href, external: /^https?:\/\//.test(href) }] : [];
+  });
+}
+
+/** Whether any direct channel (phone, email, messenger or social link) is published */
+export function hasDirectContact(contacts: SiteContacts = site): boolean {
+  return Boolean(contacts.phone || contacts.email || socialLinks(SOCIAL_KEYS, contacts.socials).length);
+}
+
+/**
+ * Tail for error messages that suggest calling: « або зателефонуйте +38 (…)» while a phone is published,
+ * otherwise an empty string (the message then simply asks to try again).
+ */
+export function orCallUs(phone: SitePhone | null = site.phone): string {
+  return phone ? ` або зателефонуйте ${phone.label}` : "";
 }
 
 export interface NavLink {

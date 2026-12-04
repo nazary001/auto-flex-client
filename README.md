@@ -69,7 +69,8 @@ httpOnly, пароли — scrypt, вход ограничен 8 неудачн�
 | Токен партнёрского API DD Tuning (https://ddtuning.com.ua/developers.html) | `.env.local` → `DDTUNING_API_TOKEN` |
 | Секрет cron-маршрута синхронизации и расписание (раз в час) | `.env.local` → `CRON_SECRET`; cron на `GET /api/cron/ddtuning-sync` |
 | Аккаунт владельца админки | `/admin/login` при первом запуске или `ADMIN_EMAIL` + `ADMIN_PASSWORD` |
-| Телефон, e-mail, график, мессенджеры, соцсети | `src/lib/site.ts` |
+| График работы | `src/lib/site.ts` → `schedule`, `scheduleShort` |
+| Телефон, e-mail, мессенджеры и соцсети магазина (сейчас все `null` — не публикуются: шапка, подвал, мобильное меню, окно «Замовити дзвінок», блок «Залишилися запитання?», `/kontakty`, тексты документов и JSON-LD скрывают их и ведут на заказ звонка и форму на `/kontakty`; заполнять можно по одному) | `src/lib/site.ts` → `phone`, `email`, `socials` |
 | Реквизиты продавца для оферты, политики конфиденциальности, контактов и печати заказа (сейчас `null` — не публикуются: блоки «Реквізити продавця» скрыты, продавец назван «інтернет-магазин TuningWorld») | `src/lib/site.ts` → `legal` |
 | Порог бесплатной доставки (`0` — доставку всегда оплачивает покупатель) | `src/lib/site.ts` → `freeDeliveryFrom` |
 | Адрес сайта для canonical, sitemap и Open Graph | `.env.local` → `NEXT_PUBLIC_SITE_URL` |

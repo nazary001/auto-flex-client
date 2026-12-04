@@ -3,6 +3,7 @@
 import { useActionState, useId } from "react";
 import Link from "next/link";
 import { FormAlert, PasswordInput, SubmitButton } from "@/components/account/FormBits";
+import { CONTACT_FORM_HREF } from "@/components/info/ContactWays";
 import { Field, Input } from "@/components/ui/Field";
 import { loginAction, type AccountFormState } from "@/lib/account/actions";
 import { site } from "@/lib/site";
@@ -63,11 +64,24 @@ export function LoginForm({ next }: { next?: string }) {
         </Link>
       </p>
       <p className="text-center text-[13px] leading-relaxed text-ink-3">
-        Забули пароль? Зателефонуйте{" "}
-        <a href={site.phone.href} className="tabular font-medium text-ink-2 hover:underline">
-          {site.phone.label}
-        </a>{" "}
-        — менеджер допоможе відновити доступ.
+        {site.phone ? (
+          <>
+            Забули пароль? Зателефонуйте{" "}
+            <a href={site.phone.href} className="tabular font-medium text-ink-2 hover:underline">
+              {site.phone.label}
+            </a>{" "}
+            — менеджер допоможе відновити доступ.
+          </>
+        ) : (
+          // A link, not the call-back modal: its own <form> cannot sit inside this one
+          <>
+            Забули пароль?{" "}
+            <Link href={CONTACT_FORM_HREF} className="font-medium text-ink-2 hover:underline">
+              Напишіть нам
+            </Link>{" "}
+            — менеджер звʼяжеться з вами й допоможе відновити доступ.
+          </>
+        )}
       </p>
     </form>
   );
