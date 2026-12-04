@@ -141,12 +141,12 @@ describe("productJsonLd", () => {
 });
 
 describe("offerShippingDetailsJsonLd", () => {
-  it("points in-stock offers at the shop-wide shipping service when there is no flat rate", () => {
+  it("points offers at the shop-wide shipping service when there is no flat rate, except back orders", () => {
     const expected = { "@type": "OfferShippingDetails", hasShippingService: { "@id": SHIPPING_SERVICE_ID } };
     expect(offerShippingDetailsJsonLd("in_stock", [5, 10], NO_FLAT_RATE)).toEqual(expected);
     expect(offerShippingDetailsJsonLd("low_stock", [5, 10], NO_FLAT_RATE)).toEqual(expected);
+    expect(offerShippingDetailsJsonLd("out_of_stock", [5, 10], NO_FLAT_RATE)).toEqual(expected);
     expect(offerShippingDetailsJsonLd("preorder", [5, 10], NO_FLAT_RATE)).toBeUndefined();
-    expect(offerShippingDetailsJsonLd("out_of_stock", [5, 10], NO_FLAT_RATE)).toBeUndefined();
   });
 
   it("gives full inline details with a flat rate, using the supplier lead time for back orders", () => {
@@ -164,7 +164,9 @@ describe("offerShippingDetailsJsonLd", () => {
     expect(offerShippingDetailsJsonLd("preorder", [5, 10], FLAT_RATE)).toMatchObject({
       deliveryTime: { handlingTime: { minValue: 5, maxValue: 10 } },
     });
-    expect(offerShippingDetailsJsonLd("out_of_stock", [5, 10], FLAT_RATE)).toBeUndefined();
+    expect(offerShippingDetailsJsonLd("out_of_stock", [5, 10], FLAT_RATE)).toMatchObject({
+      deliveryTime: { handlingTime: { minValue: 1, maxValue: 2 } },
+    });
   });
 
   it("is attached to the product offer", () => {

@@ -159,20 +159,19 @@ export function offerReturnPolicyJsonLd(): JsonLdObject {
 }
 
 /**
- * Offer.shippingDetails. With a fixed rate every orderable offer gets full inline details (a back
- * order is handled within the supplier lead time). Without one, in-stock offers point at the shop-wide
- * ShippingService; back orders get nothing because its handling time would understate their wait.
+ * Offer.shippingDetails. Without a fixed rate the offer points at the shop-wide ShippingService —
+ * except a back order, whose wait that service's handling time would understate. With a fixed rate
+ * every offer gets full inline details, a back order with the supplier lead time as its handling time.
  */
 export function offerShippingDetailsJsonLd(
   stock: StockStatus,
   deliveryDays: readonly [number, number],
   delivery: DeliveryTerms = site.delivery,
 ): JsonLdObject | undefined {
-  if (stock === "out_of_stock") return undefined;
-  const inStock = stock === "in_stock" || stock === "low_stock";
+  const backOrder = stock === "preorder";
 
   if (typeof delivery.flatRateUah !== "number") {
-    return inStock ? { "@type": "OfferShippingDetails", hasShippingService: { "@id": SHIPPING_SERVICE_ID } } : undefined;
+    return backOrder ? undefined : { "@type": "OfferShippingDetails", hasShippingService: { "@id": SHIPPING_SERVICE_ID } };
   }
 
   return {
@@ -181,7 +180,7 @@ export function offerShippingDetailsJsonLd(
     shippingDestination,
     deliveryTime: {
       "@type": "ShippingDeliveryTime",
-      handlingTime: dayRange(inStock ? delivery.handlingDays : deliveryDays),
+      handlingTime: dayRange(backOrder ? deliveryDays : delivery.handlingDays),
       transitTime: dayRange(delivery.transitDays),
     },
   };
