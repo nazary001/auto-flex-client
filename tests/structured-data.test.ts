@@ -105,6 +105,35 @@ describe("productJsonLd", () => {
     expect(offers).not.toHaveProperty("priceValidUntil");
   });
 
+  it("marks a marked-down or second-hand product as used, like the Merchant feed", () => {
+    expect(offersOf(productJsonLd(input({ name: "Уцінка! Задній ліхтар (правий) Mercedes-Benz E-class W212" }))).itemCondition).toBe(
+      "https://schema.org/UsedCondition",
+    );
+    expect(offersOf(productJsonLd(input({ name: "Оригінальні килимки (б/у) Volvo XC70" }))).itemCondition).toBe("https://schema.org/UsedCondition");
+    expect(offersOf(productJsonLd(input({ name: "Передня фара (Ліва, Оригінал, Б.У.) Nissan Juke" }))).itemCondition).toBe(
+      "https://schema.org/UsedCondition",
+    );
+    expect(offersOf(productJsonLd(input({ name: "Бокові пороги (без кріплень) BMW X3" }))).itemCondition).toBe("https://schema.org/NewCondition");
+  });
+
+  it("uses the Merchant feed title as the name", () => {
+    expect(productJsonLd(input({ name: "УЦІНКА!  Протитуманки (2 шт)   Volkswagen Polo" }))).toMatchObject({ name: "Уцінка Протитуманки (2 шт) Volkswagen Polo" });
+    expect(productJsonLd(input({ name: "НОВИНКА!!! Накладки на фари Renault Logan" }))).toMatchObject({ name: "Накладки на фари Renault Logan" });
+    expect(productJsonLd(input())).toMatchObject({ name: "Накладки на дзеркала Smart Fortwo" });
+  });
+
+  it("leaves the service paragraph out of the description", () => {
+    const data = productJsonLd(
+      input({
+        description: [
+          "Хромовані накладки на дзеркала.",
+          "Перед замовленням звірте модель і рік випуску свого авто з таблицею сумісності. Якщо сумніваєтеся — вкажіть VIN у замовленні, і ми перевіримо підбір перед відправленням.",
+        ],
+      }),
+    ) as { description: string };
+    expect(data.description).toBe("Хромовані накладки на дзеркала.");
+  });
+
   it("has a Google category code and never an empty category", () => {
     const data = productJsonLd(input()) as { category: unknown[] };
     expect(data.category[0]).toEqual({ "@type": "CategoryCode", inCodeSet: GPC_TAXONOMY_URL, codeValue: "2642" });

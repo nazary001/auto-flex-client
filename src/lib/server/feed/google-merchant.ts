@@ -6,6 +6,7 @@ import {
   MAX_MERCHANT_IMAGES,
   merchantAvailability,
   merchantBrand,
+  merchantCondition,
   merchantDescription,
   merchantImages,
   merchantPrices,
@@ -115,7 +116,7 @@ export function googleFeedItemXml(doc: FeedProductDoc, ctx: FeedItemContext): st
   if (brand) xml += element("brand", brand);
   // No GTINs or manufacturer part numbers in the catalog; the supplier sku is not an MPN
   xml += element("identifier_exists", "no");
-  xml += element("condition", "new");
+  xml += element("condition", merchantCondition(doc.name));
   xml += element("google_product_category", String(googleProductCategory(doc.groupId, doc.categoryId)));
   const productType = productTypePath(ctx.groupName, doc.categoryName);
   if (productType) xml += element("product_type", productType);

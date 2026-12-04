@@ -100,19 +100,80 @@ export function truncateText(text: string, max: number): string {
   return `${(atWord.length >= max * 0.6 ? atWord : cut).trimEnd()}…`;
 }
 
-/** Product title for Google (≤ 150 characters) */
-export function merchantTitle(name: string): string {
-  return truncateText(cleanText(name), MAX_TITLE_LENGTH);
+export type MerchantCondition = "new" | "used";
+
+/**
+ * Words in a product name that mean the item is not new: «уцінка» (marked down — opened, scratched or
+ * incomplete), «вживаний» / «уживаний»… (not «вживання», which is about use, nor «невживаний»), and
+ * «б/у», «б.у.», «б/в» as a separate token. Words such as «без кріплень» say what is in the box and keep
+ * the product new.
+ */
+const USED_MARKERS = /уцінк|(?<!\p{L})[ву]живан(?!н)|(?<![\p{L}\d])б\s*[/.]\s*[ув]\.?(?![\p{L}\d])/iu;
+
+/** Google's condition: "used" for marked-down or second-hand items named so in the catalog, otherwise "new" */
+export function merchantCondition(name: string | undefined | null): MerchantCondition {
+  return name && USED_MARKERS.test(name) ? "used" : "new";
+}
+
+/** schema.org OfferItemCondition URL that says the same as merchantCondition() */
+export function schemaCondition(condition: MerchantCondition): string {
+  return condition === "used" ? "https://schema.org/UsedCondition" : "https://schema.org/NewCondition";
 }
 
 /**
- * Product description for Google: the full description paragraphs as plain text, falling back to the
- * short description and then to the name (Google requires a non-empty description).
+ * A leading promotional word shouted at the buyer («НОВИНКА!!!», «Розпродаж!», «НОВИНКА») — Google forbids
+ * promotional text. The plain word («Новинка сезону…») is not shouting and stays: stripPromoPrefix() drops
+ * it only when "!" follows or it is written in capitals.
+ */
+const PROMO_PREFIX = /^(новинка|розпродаж)(\s*!+\s*|\s+|$)/iu;
+/** A leading «УЦІНКА!» / «Уцінка!» / «УЦІНКА»: the fact stays (it tells the buyer the item is marked down), the shouting goes */
+const MARKDOWN_PREFIX = /^уцінка(?:\s*!+\s*|\s+|$)/iu;
+
+function sentenceCase(word: string): string {
+  return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+}
+
+/**
+ * Removes promotional shouting from the start of a cleaned text: drops «НОВИНКА!!!» / «РОЗПРОДАЖ!!!» and
+ * turns «УЦІНКА!» into «Уцінка». The same words later in the text are left alone. A text that is only
+ * such a word keeps the word, without the shouting, so the result is never empty.
+ */
+function stripPromoPrefix(text: string): string {
+  let out = text;
+  const promo = PROMO_PREFIX.exec(out);
+  if (promo && (promo[2].includes("!") || promo[1] === promo[1].toUpperCase())) {
+    const rest = out.slice(promo[0].length);
+    out = rest || sentenceCase(promo[1]);
+  }
+  const markdown = MARKDOWN_PREFIX.exec(out);
+  if (markdown) {
+    const rest = out.slice(markdown[0].length);
+    out = rest ? `Уцінка ${rest}` : "Уцінка";
+  }
+  return out;
+}
+
+/** Product title for Google (≤ 150 characters) */
+export function merchantTitle(name: string): string {
+  return truncateText(stripPromoPrefix(cleanText(name)), MAX_TITLE_LENGTH);
+}
+
+/**
+ * The closing paragraph of supplier descriptions («Перед замовленням звірте модель… VIN…») is about the
+ * shop's fitment check, not the product: Google wants the description to describe only the product.
+ */
+const SERVICE_PARAGRAPH = /^Перед замовленням звірте/u;
+
+/**
+ * Product description for Google: the full description paragraphs as plain text without the service
+ * paragraph, falling back to the short description and then to the name (Google requires a non-empty
+ * description).
  */
 export function merchantDescription(product: { name: string; shortDescription?: string; description?: readonly string[] }): string {
-  const full = cleanText((product.description ?? []).join(" "));
+  const paragraphs = (product.description ?? []).map(cleanText).filter((paragraph) => paragraph && !SERVICE_PARAGRAPH.test(paragraph));
+  const full = paragraphs.join(" ");
   const text = full || cleanText(product.shortDescription) || cleanText(product.name);
-  return truncateText(text, MAX_DESCRIPTION_LENGTH);
+  return truncateText(stripPromoPrefix(text), MAX_DESCRIPTION_LENGTH);
 }
 
 /** Brand name for Google, or null when the catalog only knows a placeholder */

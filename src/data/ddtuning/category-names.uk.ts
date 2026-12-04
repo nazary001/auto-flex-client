@@ -320,6 +320,13 @@ export const VALUE_NAMES_UK: Record<string, string> = {
   "Пластик + сталь": "Пластик + сталь",
   "Экокожа и ткань": "Екошкіра та тканина",
   "Карбоновая пленка": "Карбонова плівка",
+  Этилвинилацетат: "Етиленвінілацетат",
+  Ткань: "Тканина",
+  Полиуретан: "Поліуретан",
+  "Композитный полипропилен": "Композитний поліпропілен",
+  Стекло: "Скло",
+  "Капрон + металл": "Капрон + метал",
+  "Ткань - сетка": "Тканина - сітка",
   // installation
   "В штатные места": "У штатні місця",
   Самоклейка: "На двосторонній скотч (самоклейка)",
@@ -335,6 +342,8 @@ export const VALUE_NAMES_UK: Record<string, string> = {
   "На гладкую крышу": "На гладкий дах",
   "На клей": "На клей",
   "На багажник": "На багажник",
+  "Под уплотнитель": "Під ущільнювач",
+  Защелки: "На защіпки",
   // country
   Турция: "Туреччина",
   Украина: "Україна",
@@ -355,6 +364,11 @@ export const VALUE_NAMES_UK: Record<string, string> = {
   Желтый: "Жовтий",
   Белый: "Білий",
   Серебристый: "Сріблястий",
+  Коричневый: "Коричневий",
+  Бежевый: "Бежевий",
+  Оранжевый: "Помаранчевий",
+  Темносерый: "Темно-сірий",
+  Зеленый: "Зелений",
   // type / place
   Модельный: "Модельний",
   Универсальный: "Універсальний",
@@ -371,9 +385,12 @@ export const VALUE_NAMES_UK: Record<string, string> = {
   "Другие производители Турции": "Інші виробники (Туреччина)",
 };
 
+/** The same map keyed by lower case: the API is not consistent about the case of a value («задние» / «Задние») */
+const VALUE_NAMES_UK_LOWER = new Map(Object.entries(VALUE_NAMES_UK).map(([ru, uk]) => [ru.toLowerCase(), uk]));
+
 export function translateValue(value: string | undefined | null): string | undefined {
   if (!value) return undefined;
   const trimmed = value.trim();
   if (!trimmed) return undefined;
-  return VALUE_NAMES_UK[trimmed] ?? trimmed;
+  return VALUE_NAMES_UK[trimmed] ?? VALUE_NAMES_UK_LOWER.get(trimmed.toLowerCase()) ?? trimmed;
 }

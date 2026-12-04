@@ -1,7 +1,17 @@
 import { gunzipSync } from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GPC_VEHICLE_PARTS, googleProductCategory } from "@/lib/seo/google-category";
-import { backorderDate, merchantPrices, normalizeImageUrl, productUrl, truncateText } from "@/lib/seo/merchant";
+import {
+  backorderDate,
+  merchantCondition,
+  merchantDescription,
+  merchantPrices,
+  merchantTitle,
+  normalizeImageUrl,
+  productUrl,
+  schemaCondition,
+  truncateText,
+} from "@/lib/seo/merchant";
 import type { FeedProductDoc } from "@/lib/server/feed/google-merchant";
 import { site } from "@/lib/site";
 
@@ -188,6 +198,25 @@ describe("googleFeedItemXml", () => {
     expect(title.endsWith("…")).toBe(true);
   });
 
+  it("sends marked-down and second-hand products as used", () => {
+    expect(tag(item({ name: "Уцінка Бокові пороги без болтів (2 шт) Volvo XC60" }), "condition")).toEqual(["used"]);
+    expect(tag(item({ name: "Оригінальні килимки (б/у) Volvo XC70" }), "condition")).toEqual(["used"]);
+    expect(tag(item({ name: "Капот (Оригінал, б/в) Cadillac Escalade" }), "condition")).toEqual(["used"]);
+    expect(tag(item({ name: "Бокові пороги OEM (2 шт) (без кріплень) BMW X3 G01" }), "condition")).toEqual(["new"]);
+  });
+
+  it("sends the title and description without promotional shouting or the service paragraph", () => {
+    const xml = item({
+      name: "НОВИНКА!!! Накладки на фари (2 шт., нерж) Renault Logan MCV",
+      description: [
+        "НОВИНКА!!! Накладки на фари (2 шт., нерж) — аксесуар.",
+        "Перед замовленням звірте модель і рік випуску свого авто з таблицею сумісності. Якщо є сумніви — надішліть нам VIN або фото, і ми перевіримо підбір перед відправленням.",
+      ],
+    });
+    expect(tag(xml, "title")).toEqual(["Накладки на фари (2 шт., нерж) Renault Logan MCV"]);
+    expect(tag(xml, "description")).toEqual(["Накладки на фари (2 шт., нерж) — аксесуар."]);
+  });
+
   it("formats prices with two decimals", () => {
     expect(formatFeedPrice(12)).toBe("12.00 UAH");
   });
@@ -294,6 +323,81 @@ describe("merchant helpers", () => {
     expect(merchantPrices({ price: 1460, oldPrice: 1641 })).toEqual({ regular: 1641, sale: 1460 });
     expect(merchantPrices({ price: 1460, oldPrice: 1000 })).toEqual({ regular: 1460, sale: null });
     expect(merchantPrices({ price: 1460 })).toEqual({ regular: 1460, sale: null });
+  });
+
+  it("merchantCondition reads markdowns and second-hand items from the name", () => {
+    const used = [
+      "Уцінка Бокові пороги OEM (2 шт) (без кріплень) BMW X3 G01",
+      "УЦІНКА! Накладки на дзеркала AMG-Look (2 шт) Mercedes-Benz Mercedes C-class W205",
+      "Уцінка! Задній ліхтар LED (2017-2023, пасажирська сторона, 2 шт) Toyota Land Cruiser Prado 150",
+      "УЦІНКА Емблема (2013-2016, Туреччина) Renault Megane III",
+      "Уцінка-2 Передня Lip накладка DPT V-1 (2013-2017, Під фарбування) Skoda Octavia III A7",
+      "Накладки на ручки (Уцінка не комплект OmsaLine) Mitsubishi Outlander",
+      "Оригінальні килимки (б/у) Volvo XC70",
+      "Оригінальні перемички багажник (б/у, 2021 рік) Lexus RX",
+      "Передня решітка 2019-2023 (Оригінал, Б/У, стан ідеальний) Mercedes-Benz Mercedes GLS X167",
+      "Вживаний задній ліхтар Toyota Camry",
+      "Килимки (уживані) Volvo XC70",
+      "Передня фара (Ліва, Оригінал, Б.У.) Nissan Juke",
+      "Задні LED ліхтарі (Оригінал, б.у. 2019 рік) Nissan Armada",
+      "Бризковик Б.У. передній лівий (оригінал) Nissan Maxima",
+      "Капот (Оригінал, б/в) Cadillac Escalade",
+    ];
+    for (const name of used) expect(merchantCondition(name), name).toBe("used");
+    const fresh = [
+      "Бокові пороги OEM (2 шт) (без кріплень) BMW X3 G01",
+      "Бушвакери (розширювачі арок) Toyota Hilux",
+      "Ковпаки R15 (бу-стиль) Renault",
+      "Омивач скла, готовий до вживання, 4 л",
+      "Невживаний комплект килимків Volvo XC70",
+      "Кронштейн б/вкладиш Toyota",
+      "Килимки EVA BMW X5",
+      "",
+    ];
+    for (const name of fresh) expect(merchantCondition(name), name).toBe("new");
+    expect(schemaCondition("used")).toBe("https://schema.org/UsedCondition");
+    expect(schemaCondition("new")).toBe("https://schema.org/NewCondition");
+  });
+
+  it("merchantTitle drops shouted promotional openers and keeps the markdown as plain «Уцінка»", () => {
+    expect(merchantTitle("НОВИНКА!!! Бокові пороги Maya V2 (2 шт., алюміній) Volkswagen Tiguan")).toBe("Бокові пороги Maya V2 (2 шт., алюміній) Volkswagen Tiguan");
+    expect(merchantTitle("РОЗПРОДАЖ!!! Рейлінги Сірі матові (пласт. крепл) Довга база Fiat Scudo")).toBe("Рейлінги Сірі матові (пласт. крепл) Довга база Fiat Scudo");
+    expect(merchantTitle("УЦІНКА! Протитуманки (2 шт, галоген) Volkswagen Polo")).toBe("Уцінка Протитуманки (2 шт, галоген) Volkswagen Polo");
+    expect(merchantTitle("Уцінка! Передня ліп юбка TRD (2021-2022) Lexus LX570/450d")).toBe("Уцінка Передня ліп юбка TRD (2021-2022) Lexus LX570/450d");
+    expect(merchantTitle("УЦІНКА Емблема (2013-2016, Туреччина) Renault Megane III")).toBe("Уцінка Емблема (2013-2016, Туреччина) Renault Megane III");
+    // Already plain, or the word later in the name: unchanged
+    for (const name of [
+      "Уцінка Вітровики (4 шт, HIC) Skoda Kodiaq",
+      "Уцінка-2 Передня Lip накладка DPT V-1 (2013-2017, Під фарбування) Skoda Octavia III A7",
+      "Накладки на ручки (Уцінка не комплект OmsaLine) Mitsubishi Outlander",
+      "Щітки склоочисників Invels Hybryd (8 типів кріплень, на всі авто!)",
+      "Накладки НОВИНКА 2024 Renault",
+      "Новинка сезону 2024 Renault",
+      "Розпродажна ціна не входить у назву Renault",
+    ]) {
+      expect(merchantTitle(name)).toBe(name);
+    }
+    // Shouted by "!" or by capitals, whatever the spacing
+    expect(merchantTitle("Новинка! Бокові пороги Volkswagen Tiguan")).toBe("Бокові пороги Volkswagen Tiguan");
+    expect(merchantTitle("НОВИНКА Бокові пороги Volkswagen Tiguan")).toBe("Бокові пороги Volkswagen Tiguan");
+    // A name that is nothing but the promo word never becomes empty
+    expect(merchantTitle("НОВИНКА!!!")).toBe("Новинка");
+    expect(merchantTitle(" УЦІНКА! ")).toBe("Уцінка");
+  });
+
+  it("merchantDescription leaves out the service paragraph, old and new wording", () => {
+    const old =
+      "Перед замовленням звірте модель і рік випуску свого авто з таблицею сумісності. Якщо є сумніви — надішліть нам VIN або фото, і ми перевіримо підбір перед відправленням.";
+    const fresh =
+      "Перед замовленням звірте модель і рік випуску свого авто з таблицею сумісності. Якщо сумніваєтеся — вкажіть VIN у замовленні, і ми перевіримо підбір перед відправленням.";
+    const product = { name: "Килимки EVA BMW X5", shortDescription: "Для BMW X5." };
+    expect(merchantDescription({ ...product, description: ["Килимки EVA — аксесуар.", "Характеристики: колір — чорний.", old] })).toBe(
+      "Килимки EVA — аксесуар. Характеристики: колір — чорний.",
+    );
+    expect(merchantDescription({ ...product, description: ["Килимки EVA — аксесуар.", fresh] })).toBe("Килимки EVA — аксесуар.");
+    expect(merchantDescription({ ...product, description: [old] })).toBe("Для BMW X5.");
+    expect(merchantDescription({ name: product.name, description: [fresh] })).toBe("Килимки EVA BMW X5");
+    expect(merchantDescription({ ...product, description: ["УЦІНКА! Протитуманки — аксесуар.", fresh] })).toBe("Уцінка Протитуманки — аксесуар.");
   });
 
   it("backorderDate adds the longest lead time, clamped to 1..180 days", () => {

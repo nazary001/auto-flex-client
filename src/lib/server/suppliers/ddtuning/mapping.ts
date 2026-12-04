@@ -233,7 +233,7 @@ export function descriptionFor(title: string, item: SupplierItem, parsed: Parsed
   if (attrs.length) paragraphs.push(`Характеристики: ${attrs.join("; ")}.`);
   if (manufacturer) paragraphs.push(`Виробник: ${manufacturer}${country ? ` (${country})` : ""}. Артикул постачальника: ${item.sku}.`);
   paragraphs.push(
-    "Перед замовленням звірте модель і рік випуску свого авто з таблицею сумісності. Якщо є сумніви — надішліть нам VIN або фото, і ми перевіримо підбір перед відправленням.",
+    "Перед замовленням звірте модель і рік випуску свого авто з таблицею сумісності. Якщо сумніваєтеся — вкажіть VIN у замовленні, і ми перевіримо підбір перед відправленням.",
   );
   return paragraphs;
 }

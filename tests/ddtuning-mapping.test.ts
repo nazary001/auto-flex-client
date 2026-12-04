@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildProduct,
   costUah,
+  descriptionFor,
   makeSlugOf,
   modelSlugOf,
   parseModel,
@@ -14,7 +15,7 @@ import {
   type BuildContext,
 } from "@/lib/server/suppliers/ddtuning/mapping";
 import type { RawItem } from "@/lib/server/suppliers/ddtuning/client";
-import { LEAF_NAMES_UK, GROUP_NAMES_UK } from "@/data/ddtuning/category-names.uk";
+import { LEAF_NAMES_UK, GROUP_NAMES_UK, translateValue, VALUE_NAMES_UK } from "@/data/ddtuning/category-names.uk";
 import { activeSale, applyLocalOverrides, roundPrice } from "@/lib/server/catalog/product-doc";
 
 const rates = { EUR: 50, USD: 45 };
@@ -173,6 +174,36 @@ describe("category names", () => {
     expect(Object.keys(LEAF_NAMES_UK).length).toBeGreaterThanOrEqual(236);
     expect(GROUP_NAMES_UK[7092].name).toBe("Хром-накладки");
     expect(LEAF_NAMES_UK[34101]).toBe("Накладки на ручки");
+  });
+});
+
+describe("attribute values", () => {
+  it("translates the Russian values the API sends, in any letter case", () => {
+    expect(translateValue("Этилвинилацетат")).toBe("Етиленвінілацетат");
+    expect(translateValue("Ткань")).toBe("Тканина");
+    expect(translateValue("ткань")).toBe("Тканина");
+    expect(translateValue("КОРИЧНЕВЫЙ")).toBe("Коричневий");
+    expect(translateValue(" Бежевый ")).toBe("Бежевий");
+    expect(translateValue("Композитный полипропилен")).toBe("Композитний поліпропілен");
+    expect(translateValue("Под уплотнитель")).toBe("Під ущільнювач");
+    expect(translateValue("Нержавеющая сталь")).toBe("Нержавіюча сталь");
+    expect(translateValue("Невідоме значення")).toBe("Невідоме значення");
+    expect(translateValue("  ")).toBeUndefined();
+  });
+
+  it("writes Ukrainian values and a fitment paragraph that promises only a VIN check into the description", () => {
+    const item = toSupplierItem(raw({ material: "Этилвинилацетат", color: "Коричневый", installation: "Под уплотнитель" }));
+    const description = descriptionFor("Килимки EVA", item, parseModel("Citroen", "Citroen C-3 2002-2009 гг."));
+    expect(description).toContain("Характеристики: матеріал — етиленвінілацетат; колір — коричневий; встановлення — під ущільнювач; у комплекті — 4 накладки.");
+    expect(description.at(-1)).toBe(
+      "Перед замовленням звірте модель і рік випуску свого авто з таблицею сумісності. Якщо сумніваєтеся — вкажіть VIN у замовленні, і ми перевіримо підбір перед відправленням.",
+    );
+    expect(description.join(" ")).not.toMatch(/фото|[ыэъё]/i);
+    // No Russian value from the dictionary is left after «— », including ones without ы/э/ъ/ё («ткань»)
+    const text = description.join(" ").toLowerCase();
+    for (const [ru, uk] of Object.entries(VALUE_NAMES_UK)) {
+      if (ru.toLowerCase() !== uk.toLowerCase()) expect(text, ru).not.toContain(`— ${ru.toLowerCase()}`);
+    }
   });
 });
 

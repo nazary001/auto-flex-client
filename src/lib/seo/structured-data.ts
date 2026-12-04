@@ -3,12 +3,15 @@ import { googleProductCategory, GPC_TAXONOMY_URL } from "@/lib/seo/google-catego
 import {
   cleanText,
   merchantBrand,
+  merchantCondition,
   merchantDescription,
   merchantImages,
   merchantPrices,
+  merchantTitle,
   productTypePath,
   productUrl,
   schemaAvailability,
+  schemaCondition,
   truncateText,
 } from "@/lib/seo/merchant";
 import { site, SOCIAL_KEYS, socialLinks, type SiteContacts } from "@/lib/site";
@@ -274,7 +277,8 @@ export function productJsonLd(input: ProductJsonLdInput, delivery: DeliveryTerms
     "@context": CONTEXT,
     "@type": "Product",
     "@id": `${url}#product`,
-    name: cleanText(product.name),
+    // The same title and description as the Merchant feed: Google compares the two
+    name: merchantTitle(product.name),
     description: merchantDescription(product),
     // The shop's own product id, the same value as g:id in the Merchant feed. The supplier article
     // number shown on the page is shared by many products and cannot identify one.
@@ -295,7 +299,7 @@ export function productJsonLd(input: ProductJsonLdInput, delivery: DeliveryTerms
       priceCurrency: CURRENCY,
       price: product.price,
       availability: schemaAvailability(product.stock),
-      itemCondition: "https://schema.org/NewCondition",
+      itemCondition: schemaCondition(merchantCondition(product.name)),
       seller: { "@id": ORGANIZATION_ID },
       hasMerchantReturnPolicy: offerReturnPolicyJsonLd(),
       ...(shippingDetails ? { shippingDetails } : {}),
