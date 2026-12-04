@@ -127,9 +127,11 @@ export default function KontaktyPage() {
         Україні Новою Поштою та Укрпоштою.
       </InfoCallout>
 
-      <InfoSection id="rekvizyty" title="Реквізити продавця">
-        <SellerDetails />
-      </InfoSection>
+      {site.legal ? (
+        <InfoSection id="rekvizyty" title="Реквізити продавця">
+          <SellerDetails />
+        </InfoSection>
+      ) : null}
     </article>
   );
 }

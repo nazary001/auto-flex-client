@@ -32,9 +32,12 @@ export default async function OrderPrintPage({ params }: { params: Promise<{ id:
           <div>
             <p className="text-xl font-bold">{site.name}</p>
             <p className="text-[13px] text-ink-3">{site.tagline}</p>
-            <p className="mt-1 text-[12px] text-ink-3">
-              {site.legal.entity} · ІПН {site.legal.taxId}
-            </p>
+            {site.legal ? (
+              <p className="mt-1 text-[12px] text-ink-3">
+                {site.legal.entity}
+                {site.legal.taxId ? ` · ІПН ${site.legal.taxId}` : null}
+              </p>
+            ) : null}
           </div>
           <div className="text-right">
             <p className="text-lg font-bold">Замовлення {order.number}</p>

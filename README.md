@@ -70,7 +70,7 @@ httpOnly, пароли — scrypt, вход ограничен 8 неудачн�
 | Секрет cron-маршрута синхронизации и расписание (раз в час) | `.env.local` → `CRON_SECRET`; cron на `GET /api/cron/ddtuning-sync` |
 | Аккаунт владельца админки | `/admin/login` при первом запуске или `ADMIN_EMAIL` + `ADMIN_PASSWORD` |
 | Телефон, e-mail, график, мессенджеры, соцсети | `src/lib/site.ts` |
-| Реквизиты продавца для оферты и политики конфиденциальности (сейчас заглушки) | `src/lib/site.ts` → `legal` |
+| Реквизиты продавца для оферты, политики конфиденциальности, контактов и печати заказа (сейчас `null` — не публикуются: блоки «Реквізити продавця» скрыты, продавец назван «інтернет-магазин TuningWorld») | `src/lib/site.ts` → `legal` |
 | Порог бесплатной доставки (`0` — доставку всегда оплачивает покупатель) | `src/lib/site.ts` → `freeDeliveryFrom` |
 | Адрес сайта для canonical, sitemap и Open Graph | `.env.local` → `NEXT_PUBLIC_SITE_URL` |
 | Дублирование заказов и заявок менеджерам | `.env.local` → `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` и/или `ORDER_WEBHOOK_URL` |

@@ -47,14 +47,34 @@ export const site = {
      */
     flatRateUah: null as number | null,
   },
-  /** Seller details for the public offer and privacy policy — PLACEHOLDERS, fill in before launch */
-  legal: {
-    entity: "ФОП Прізвище Ім'я По батькові",
-    taxId: "0000000000",
-    address: "Україна, м. Київ",
-    iban: "UA00 0000 0000 0000 0000 0000 00000",
-  },
+  /**
+   * Seller's legal details. null — they are not published: the shop is named as «інтернет-магазин
+   * TuningWorld» and the «Реквізити продавця» blocks are hidden. Once a ФОП / ТОВ is registered, fill it
+   * in and the seller block plus the legal name in the documents come back automatically.
+   */
+  legal: null as SellerLegal | null,
 } as const;
+
+/** Seller's legal entity as printed in the public offer, privacy policy, contacts and order printouts. */
+export interface SellerLegal {
+  /** Full legal name, e.g. «ФОП Шевченко Тарас Григорович» */
+  entity: string;
+  /** The same name in the genitive case, e.g. «ФОП Шевченка Тараса Григоровича»; falls back to entity */
+  entityGenitive?: string;
+  taxId?: string;
+  address?: string;
+  iban?: string;
+}
+
+/**
+ * The seller's name for running text: the legal entity when set, otherwise the shop itself. The case
+ * matters in Ukrainian («офертою інтернет-магазину …» vs «інтернет-магазин … збирає»); a legal name uses
+ * entityGenitive in the genitive case when it is given, otherwise entity as is.
+ */
+export function sellerName(grammaticalCase: "nominative" | "genitive", legal: SellerLegal | null = site.legal): string {
+  if (legal) return grammaticalCase === "genitive" ? (legal.entityGenitive ?? legal.entity) : legal.entity;
+  return `${grammaticalCase === "genitive" ? "інтернет-магазину" : "інтернет-магазин"} ${site.name}`;
+}
 
 export interface NavLink {
   label: string;

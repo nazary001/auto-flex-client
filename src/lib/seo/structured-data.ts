@@ -103,8 +103,8 @@ export function shippingServiceJsonLd(delivery: DeliveryTerms = site.delivery): 
 }
 
 /**
- * The store as an OnlineStore. Address, tax id and legal name are left out on purpose: site.legal
- * still holds placeholders and Google must not index made-up seller details.
+ * The store as an OnlineStore. Address, tax id and legal name are left out on purpose: site.legal is
+ * optional (null while no ФОП / ТОВ is registered), and adding them is a separate decision once it is set.
  */
 export function organizationJsonLd(delivery: DeliveryTerms = site.delivery): JsonLdObject {
   const telephone = site.phone.href.replace(/^tel:/, "");

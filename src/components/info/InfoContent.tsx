@@ -119,14 +119,19 @@ export function InfoCallout({
   );
 }
 
-/** Seller details from site.legal — used on the contacts and public-offer pages. */
+/**
+ * Seller details from site.legal — used on the contacts and public-offer pages. Renders nothing while
+ * site.legal is null (callers hide their section too) and only the rows that have values.
+ */
 export function SellerDetails({ className }: { className?: string }) {
-  const rows: { label: string; value: string; mono?: boolean; wrap?: boolean }[] = [
-    { label: "Продавець", value: site.legal.entity },
-    { label: "Ідентифікаційний код", value: site.legal.taxId, mono: true },
-    { label: "Адреса", value: site.legal.address },
-    { label: "IBAN", value: site.legal.iban, mono: true, wrap: true },
-  ];
+  const legal = site.legal;
+  if (!legal) return null;
+  const rows: { label: string; value: string | undefined; mono?: boolean; wrap?: boolean }[] = [
+    { label: "Продавець", value: legal.entity },
+    { label: "Ідентифікаційний код", value: legal.taxId, mono: true },
+    { label: "Адреса", value: legal.address },
+    { label: "IBAN", value: legal.iban, mono: true, wrap: true },
+  ].filter((row) => row.value);
   return (
     <dl className={cn("card grid gap-4 p-5 sm:grid-cols-2 sm:p-6", className)}>
       {rows.map((row) => (

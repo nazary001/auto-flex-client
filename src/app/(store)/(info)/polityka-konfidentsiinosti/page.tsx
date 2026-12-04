@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { InfoHeader, InfoSection, Prose, TableOfContents } from "@/components/info/InfoContent";
-import { site } from "@/lib/site";
+import { sellerName, site } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Політика конфіденційності",
@@ -28,7 +28,7 @@ export default function PolitykaPage() {
       <InfoHeader
         title="Політика конфіденційності"
         lead="Пояснюємо, які дані збирає TuningWorld, навіщо вони потрібні, кому можуть передаватися та як ви можете ними керувати."
-        updated="2026-10-01"
+        updated="2026-12-04"
       />
 
       <TableOfContents items={toc} />
@@ -36,7 +36,8 @@ export default function PolitykaPage() {
       <InfoSection id="zahalni" title="Загальні положення">
         <Prose>
           <p>
-            Ця Політика конфіденційності пояснює, як {site.legal.entity} (магазин TuningWorld, далі — «ми») збирає,
+            Ця Політика конфіденційності пояснює, як {sellerName("nominative")}{" "}
+            {site.legal ? `(магазин ${site.name}, далі — «ми»)` : "(далі — «ми»)"} збирає,
             використовує та захищає персональні дані користувачів сайту {site.domainLabel}.
           </p>
           <p>

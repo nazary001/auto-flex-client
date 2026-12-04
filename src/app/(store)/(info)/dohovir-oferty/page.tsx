@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { InfoHeader, InfoSection, Prose, SellerDetails, TableOfContents } from "@/components/info/InfoContent";
-import { site } from "@/lib/site";
+import { sellerName, site } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Договір оферти",
-  description:
-    "Договір публічної оферти TuningWorld: предмет договору, оформлення замовлення, ціна й оплата, доставка, повернення, гарантія та реквізити продавця.",
+  description: site.legal
+    ? "Договір публічної оферти TuningWorld: предмет договору, оформлення замовлення, ціна й оплата, доставка, повернення, гарантія та реквізити продавця."
+    : "Договір публічної оферти TuningWorld: предмет договору, оформлення замовлення, ціна й оплата, доставка, повернення та гарантія.",
   alternates: { canonical: "/dohovir-oferty" },
 };
 
@@ -21,7 +22,8 @@ const toc = [
   { id: "vidpovidalnist", label: "Відповідальність сторін" },
   { id: "personal-dani", label: "Персональні дані" },
   { id: "prykintsevi", label: "Прикінцеві положення" },
-  { id: "rekvizyty", label: "Реквізити продавця" },
+  // The seller-details section exists only while site.legal is set
+  ...(site.legal ? [{ id: "rekvizyty", label: "Реквізити продавця" }] : []),
 ];
 
 export default function DohovirOfertyPage() {
@@ -30,7 +32,7 @@ export default function DohovirOfertyPage() {
       <InfoHeader
         title="Договір публічної оферти"
         lead="Цей документ визначає умови купівлі-продажу товарів в інтернет-магазині TuningWorld. Оформлення замовлення означає згоду з цими умовами."
-        updated="2026-10-01"
+        updated="2026-12-04"
       />
 
       <TableOfContents items={toc} />
@@ -38,8 +40,8 @@ export default function DohovirOfertyPage() {
       <InfoSection id="zahalni" title="Загальні положення">
         <Prose>
           <p>
-            Цей документ є офіційною пропозицією (публічною офертою) {site.legal.entity} (далі — «Продавець») укласти
-            договір купівлі-продажу товарів дистанційним способом на викладених нижче умовах.
+            Цей документ є офіційною пропозицією (публічною офертою) {sellerName("genitive")} (далі — «Продавець»)
+            укласти договір купівлі-продажу товарів дистанційним способом на викладених нижче умовах.
           </p>
           <p>
             Оформлення замовлення на сайті {site.domainLabel} означає повну та безумовну згоду Покупця з умовами цього
@@ -170,9 +172,11 @@ export default function DohovirOfertyPage() {
         </Prose>
       </InfoSection>
 
-      <InfoSection id="rekvizyty" title="Реквізити продавця">
-        <SellerDetails />
-      </InfoSection>
+      {site.legal ? (
+        <InfoSection id="rekvizyty" title="Реквізити продавця">
+          <SellerDetails />
+        </InfoSection>
+      ) : null}
     </article>
   );
 }
