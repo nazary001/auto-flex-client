@@ -33,7 +33,7 @@ export default function robots(): MetadataRoute.Robots {
         disallow: privatePaths,
       },
     ],
+    // No "Host:" line: only Yandex ever read it, and Search Console reports it as a rule Googlebot ignores
     sitemap: `${site.url}/sitemap.xml`,
-    host: new URL(site.url).host,
   };
 }

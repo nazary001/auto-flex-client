@@ -41,7 +41,7 @@ function allowed(agent: string, path: string): boolean {
 }
 
 describe("robots.txt rules", () => {
-  it("emits both groups, the sitemap and the host", () => {
+  it("emits both groups and the sitemap, without a Host line", () => {
     expect(result.rules).toEqual([
       {
         userAgent: "*",
@@ -67,7 +67,7 @@ describe("robots.txt rules", () => {
       },
     ]);
     expect(result.sitemap).toBe(`${site.url}/sitemap.xml`);
-    expect(result.host).toBe(new URL(site.url).host);
+    expect(result.host).toBeUndefined();
   });
 });
 
