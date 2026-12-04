@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AnchorNav } from "@/components/product-page/AnchorNav";
@@ -31,30 +31,45 @@ import {
   getReviews,
 } from "@/lib/catalog";
 import { countUk, pluralUk } from "@/lib/format";
+import { merchantImages } from "@/lib/seo/merchant";
+import { productMetaDescription } from "@/lib/seo/structured-data";
 import { site } from "@/lib/site";
 
-/** 80 000+ products cannot be prerendered — render each product on demand and cache it (ISR). */
-export const revalidate = 600;
+/*
+ * Rendered on every request. No generateStaticParams on purpose: it would turn on ISR, and ISR writes
+ * for 80 000+ product pages would exhaust the hosting plan's quota.
+ */
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+export async function generateMetadata(
+  { params }: { params: Promise<{ slug: string }> },
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
   const { slug } = await params;
   const product = await getProduct(slug);
   if (!product) return {};
 
-  const description =
-    product.shortDescription.length <= 160 ? product.shortDescription : `${product.shortDescription.slice(0, 157)}…`;
+  const title = product.name;
+  const description = productMetaDescription(product);
   const canonical = `/product/${product.slug}`;
+  const [photo] = merchantImages(product.images, 1);
+  // A page-level openGraph replaces the layout's whole object, so siteName, locale and — for a product
+  // without a photo — the site-wide share image are passed on. twitter:image is filled from og:image.
+  const images = photo ? [{ url: photo, alt: product.name }] : (await parent).openGraph?.images;
 
   return {
-    title: product.name,
+    title,
     description,
     alternates: { canonical },
     openGraph: {
       type: "website",
-      title: product.name,
+      siteName: site.name,
+      locale: "uk_UA",
+      title,
       description,
       url: canonical,
+      ...(images ? { images } : {}),
     },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 
@@ -130,11 +145,6 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     ...categoryPath.map((cat) => ({ label: cat.name, href: `/catalog/${cat.slug}` })),
     { label: product.name },
   ];
-
-  const canonicalUrl = `${site.url}/product/${product.slug}`;
-  const imageUrl = card.image
-    ? new URL(card.image, site.url).toString()
-    : `${site.url}/illustrations/${card.illustration}.svg`;
 
   return (
     <div>
@@ -274,18 +284,11 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       <RecentlyViewed currentId={product.id} />
 
       <ProductJsonLd
-        name={product.name}
-        sku={product.sku}
-        mpn={product.oemNumbers[0] ?? product.sku}
-        brandName={brand?.name ?? site.name}
-        categoryName={category?.name ?? ""}
-        description={product.shortDescription}
-        imageUrl={imageUrl}
-        url={canonicalUrl}
-        price={product.price}
-        stock={product.stock}
-        rating={product.rating}
-        reviewsCount={product.reviewsCount}
+        product={product}
+        brandName={brand?.name}
+        groupName={categoryPath[0]?.name}
+        categoryName={category?.name}
+        reviews={reviews}
       />
     </div>
   );

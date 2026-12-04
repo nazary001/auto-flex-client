@@ -26,21 +26,25 @@ const exo2 = Exo_2({
   display: "swap",
 });
 
+const defaultTitle = `${site.name} — автоаксесуари та тюнінг для вашого авто`;
+
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
-    default: `${site.name} — надійні автозапчастини для вашого авто`,
+    default: defaultTitle,
     template: `%s — ${site.name}`,
   },
   description: site.description,
   applicationName: site.name,
+  // og:image comes from app/opengraph-image.png (file convention); twitter:image is filled from it
   openGraph: {
     type: "website",
     locale: "uk_UA",
     siteName: site.name,
-    title: `${site.name} — надійні автозапчастини для вашого авто`,
+    title: defaultTitle,
     description: site.description,
   },
+  twitter: { card: "summary_large_image" },
   formatDetection: { telephone: false },
   // Google Search Console ownership (one <meta name="google-site-verification"> per token)
   verification: {

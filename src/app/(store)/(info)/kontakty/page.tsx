@@ -3,6 +3,8 @@ import { Clock, Mail, PhoneCall, Truck } from "lucide-react";
 import { SocialIcon, type SocialName } from "@/components/icons";
 import { InfoCallout, InfoHeader, InfoSection, SellerDetails } from "@/components/info/InfoContent";
 import { LeadForm } from "@/components/forms/LeadForm";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { ORGANIZATION_ID, organizationJsonLd } from "@/lib/seo/structured-data";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -12,8 +14,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "/kontakty" },
 };
 
-const phoneNumber = site.phone.href.replace("tel:", "");
-
 const messengers: { name: SocialName; label: string; href: string }[] = [
   { name: "telegram", label: "Telegram", href: site.socials.telegram },
   { name: "viber", label: "Viber", href: site.socials.viber },
@@ -22,39 +22,22 @@ const messengers: { name: SocialName; label: string; href: string }[] = [
 ];
 
 const jsonLd = [
-  {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    name: site.name,
-    url: site.url,
-    email: site.email,
-    telephone: phoneNumber,
-    address: { "@type": "PostalAddress", addressCountry: "UA" },
-    contactPoint: {
-      "@type": "ContactPoint",
-      telephone: phoneNumber,
-      email: site.email,
-      contactType: "customer service",
-      areaServed: "UA",
-      availableLanguage: "uk",
-    },
-    sameAs: [site.socials.telegram, site.socials.instagram, site.socials.facebook],
-  },
+  organizationJsonLd(),
   {
     "@context": "https://schema.org",
     "@type": "ContactPage",
     name: `Контакти — ${site.name}`,
     url: `${site.url}/kontakty`,
+    inLanguage: "uk-UA",
+    about: { "@id": ORGANIZATION_ID },
+    mainEntity: { "@id": ORGANIZATION_ID },
   },
 ];
 
 export default function KontaktyPage() {
   return (
     <article className="space-y-10 lg:space-y-12">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
-      />
+      <JsonLd data={jsonLd} />
 
       <InfoHeader
         title="Контакти"

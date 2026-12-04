@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import { BenefitsBar } from "@/components/catalog/BenefitsBar";
 import { CategorySidebar } from "@/components/catalog/CategorySidebar";
 import { getSelectorData } from "@/components/catalog/VehicleBar";
@@ -13,6 +13,7 @@ import { MakeTiles } from "@/components/home/MakeTiles";
 import { Promotions } from "@/components/home/Promotions";
 import { ProductTabs } from "@/components/home/ProductTabs";
 import { SeoText } from "@/components/home/SeoText";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { articles } from "@/data/articles";
 import { toCardList } from "@/lib/card";
@@ -28,16 +29,34 @@ import {
   getTopCategories,
 } from "@/lib/catalog";
 import { getFaq, getPromos } from "@/lib/content";
+import { organizationJsonLd, websiteJsonLd } from "@/lib/seo/structured-data";
 import { site } from "@/lib/site";
 
-export const metadata: Metadata = {
-  // The root page shares its route segment with the root layout, so the layout's
-  // title.template does not apply here — set a complete, brand-inclusive title.
-  title: { absolute: "TuningWorld — автозапчастини для вашого авто онлайн" },
-  description:
-    "Інтернет-магазин автозапчастин TuningWorld: підбір за маркою, моделлю та VIN, перевірка сумісності й доставка по Україні за 1–3 дні.",
-  alternates: { canonical: "/" },
-};
+const title = "TuningWorld — автоаксесуари та тюнінг для вашого авто";
+const description =
+  "Автоаксесуари та тюнінг TuningWorld: дефлектори, килимки, хром-накладки й багажники, підібрані під марку та модель вашого авто. Доставка по Україні.";
+
+export async function generateMetadata(_props: unknown, parent: ResolvingMetadata): Promise<Metadata> {
+  // A page-level openGraph replaces the layout's whole object, so siteName, locale and the site-wide
+  // share image (app/opengraph-image.png) are passed on.
+  const images = (await parent).openGraph?.images;
+  return {
+    // The root page shares its route segment with the root layout, so the layout's
+    // title.template does not apply here — set a complete, brand-inclusive title.
+    title: { absolute: title },
+    description,
+    alternates: { canonical: "/" },
+    openGraph: {
+      type: "website",
+      siteName: site.name,
+      locale: "uk_UA",
+      url: "/",
+      title,
+      description,
+      ...(images ? { images } : {}),
+    },
+  };
+}
 
 export default async function Page() {
   const [promos, faq, selector, allMakes, allBrands, productCount, newProducts, saleProducts, popularProducts, topCategories] =
@@ -83,48 +102,15 @@ export default async function Page() {
 
   const latestArticles = [...articles].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
 
-  const jsonLd = [
-    {
-      "@context": "https://schema.org",
-      "@type": "Organization",
-      name: site.name,
-      url: site.url,
-      logo: `${site.url}/icon.svg`,
-      email: site.email,
-      contactPoint: {
-        "@type": "ContactPoint",
-        telephone: site.phone.href.replace("tel:", ""),
-        contactType: "customer service",
-        areaServed: "UA",
-        availableLanguage: ["uk"],
-      },
-      sameAs: [site.socials.telegram, site.socials.instagram, site.socials.facebook],
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "WebSite",
-      name: site.name,
-      url: site.url,
-      inLanguage: "uk-UA",
-      potentialAction: {
-        "@type": "SearchAction",
-        target: {
-          "@type": "EntryPoint",
-          urlTemplate: `${site.url}/search?q={search_term_string}`,
-        },
-        "query-input": "required name=search_term_string",
-      },
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: faq.map((item) => ({
-        "@type": "Question",
-        name: item.question,
-        acceptedAnswer: { "@type": "Answer", text: item.answer },
-      })),
-    },
-  ];
+  const faqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faq.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
+    })),
+  };
 
   return (
     <>
@@ -177,7 +163,7 @@ export default async function Page() {
       <HomeFaq items={faq} />
       <SeoText />
 
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\u003c") }} />
+      <JsonLd data={[organizationJsonLd(), websiteJsonLd(), faqJsonLd]} />
     </>
   );
 }

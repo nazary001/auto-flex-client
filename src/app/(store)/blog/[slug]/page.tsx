@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -28,19 +28,30 @@ function clampText(text: string, max = 160): string {
   return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+export async function generateMetadata(
+  { params }: { params: Promise<{ slug: string }> },
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
   const { slug } = await params;
   const article = bySlug.get(slug);
   if (!article) return {};
+  const canonical = `/blog/${slug}`;
+  // A page-level openGraph replaces the layout's whole object, so siteName, locale and the site-wide
+  // share image are passed on.
+  const images = (await parent).openGraph?.images;
   return {
     title: article.title,
     description: clampText(article.excerpt),
-    alternates: { canonical: `/blog/${slug}` },
+    alternates: { canonical },
     openGraph: {
       type: "article",
+      siteName: site.name,
+      locale: "uk_UA",
       title: article.title,
       description: clampText(article.excerpt),
+      url: canonical,
       publishedTime: article.date,
+      ...(images ? { images } : {}),
     },
   };
 }
