@@ -51,7 +51,13 @@ function hasLocal(doc: Pick<ProductDoc, "local">): boolean {
 const productInputSchema = z.object({
   id: z.string().trim().max(80).optional(),
   name: z.string().trim().min(2, "Вкажіть назву товару.").max(200),
-  slug: z.string().trim().max(200).optional(),
+  // The slug goes into URLs as is (pages, sitemap, Merchant feed), so it must be URL-safe
+  slug: z
+    .string()
+    .trim()
+    .max(200)
+    .regex(/^[a-z0-9-]*$/, "Слаг: лише малі латинські літери, цифри та дефіс.")
+    .optional(),
   sku: z.string().trim().min(1, "Вкажіть артикул.").max(80),
   oemNumbers: z.array(z.string().trim().max(80)).max(40).default([]),
   brandId: z.string().min(1, "Оберіть бренд."),
@@ -163,6 +169,13 @@ export async function saveProductAction(input: unknown): Promise<ActionResult<{ 
       }
       if (data.oldPrice && data.oldPrice > 0 && data.oldPrice <= data.price) {
         throw new ActionError("Стара ціна має бути більшою за поточну.", { oldPrice: "Має бути більшою за ціну." });
+      }
+      // The page opens on the option value without a surcharge and shows the product price; that same
+      // price goes to Google (feed, structured data), so one value has to be the base one.
+      if (data.option && data.option.values.length > 0 && !data.option.values.some((value) => value.priceDelta === 0)) {
+        throw new ActionError("Одне зі значень опції має бути без доплати — це базова ціна товару.", {
+          option: "Потрібне значення з доплатою 0 ₴.",
+        });
       }
       const deliveryDays: [number, number] = [Math.min(data.deliveryMin, data.deliveryMax), Math.max(data.deliveryMin, data.deliveryMax)];
 

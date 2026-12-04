@@ -31,6 +31,22 @@ export const site = {
   freeDeliveryFrom: 0 as number,
   /** Days a buyer has to return an item (Закон «Про захист прав споживачів») */
   returnDays: 14,
+  /**
+   * Delivery terms published to Google (Product / OnlineStore structured data). The shipping settings in
+   * Google Merchant Center must say the same thing — Google compares them with the site.
+   */
+  delivery: {
+    country: "UA",
+    /** Business days from the order to dispatch from the supplier warehouse: [min, max] */
+    handlingDays: [1, 3] as [number, number],
+    /** Carrier transit days across Ukraine: [min, max] */
+    transitDays: [1, 3] as [number, number],
+    /**
+     * Flat delivery price in UAH told to Google. null — the buyer pays the carrier tariff and no fixed
+     * price is published (never put 0 here unless delivery really is free).
+     */
+    flatRateUah: null as number | null,
+  },
   /** Seller details for the public offer and privacy policy — PLACEHOLDERS, fill in before launch */
   legal: {
     entity: "ФОП Прізвище Ім'я По батькові",
