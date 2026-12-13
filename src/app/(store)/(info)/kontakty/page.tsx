@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
-import { Clock, Mail, MessageCircle, PhoneCall, Truck } from "lucide-react";
+import { Clock, Mail, MapPin, MessageCircle, PhoneCall, Truck } from "lucide-react";
 import { SocialIcon } from "@/components/icons";
 import { InfoCallout, InfoHeader, InfoSection, SellerDetails } from "@/components/info/InfoContent";
 import { LeadForm } from "@/components/forms/LeadForm";
 import { CallbackButton } from "@/components/layout/CallbackButton";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { ORGANIZATION_ID, organizationJsonLd } from "@/lib/seo/structured-data";
-import { hasDirectContact, MESSENGER_KEYS, site, socialLinks } from "@/lib/site";
+import { addressLine, hasDirectContact, MESSENGER_KEYS, site, socialLinks } from "@/lib/site";
 
 // All published profiles for the card row; only Telegram / Viber count as messengers in the copy
 const socials = socialLinks();
 const messengers = socialLinks(MESSENGER_KEYS);
+const address = addressLine();
 
 /** «a, b та c» / «a, b або c» */
 function joinList(items: string[], last: string): string {
@@ -24,6 +25,7 @@ const channelNames = [
   ...(messengers.length ? ["месенджери"] : []),
   ...(socials.length > messengers.length ? ["соцмережі"] : []),
   "форма зв’язку",
+  ...(address ? ["адреса"] : []),
   "графік роботи",
 ];
 
@@ -128,6 +130,16 @@ export default function KontaktyPage() {
                     </a>
                   ))}
                 </div>
+              </div>
+            </div>
+          ) : null}
+
+          {address ? (
+            <div className="flex items-start gap-3.5 p-5">
+              <MapPin aria-hidden className="mt-0.5 size-5 shrink-0 text-brand-700" strokeWidth={1.75} />
+              <div className="min-w-0">
+                <p className="text-sm text-ink-3">Адреса</p>
+                <address className="mt-0.5 text-[15px] font-medium text-ink not-italic">{address}</address>
               </div>
             </div>
           ) : null}

@@ -14,7 +14,7 @@ import {
   type DeliveryTerms,
   type ProductJsonLdInput,
 } from "@/lib/seo/structured-data";
-import { site, type SiteContacts } from "@/lib/site";
+import { addressLine, site, type SiteContacts } from "@/lib/site";
 
 const NO_FLAT_RATE: DeliveryTerms = { handlingDays: [1, 3], transitDays: [1, 3], flatRateUah: null };
 const FLAT_RATE: DeliveryTerms = { handlingDays: [1, 2], transitDays: [1, 4], flatRateUah: 90 };
@@ -271,10 +271,23 @@ describe("organizationJsonLd / websiteJsonLd", () => {
     expect(org).not.toHaveProperty("sameAs");
   });
 
+  it("publishes the postal address when it is set and leaves it out otherwise", () => {
+    const address = { postalCode: "01001", country: "Україна", city: "Київ", street: "вулиця Хрещатик, 1" };
+    expect(organizationJsonLd(NO_FLAT_RATE, NO_CONTACTS, address).address).toEqual({
+      "@type": "PostalAddress",
+      streetAddress: "вулиця Хрещатик, 1",
+      addressLocality: "Київ",
+      postalCode: "01001",
+      addressCountry: "UA",
+    });
+    expect(organizationJsonLd(NO_FLAT_RATE, NO_CONTACTS, null)).not.toHaveProperty("address");
+    expect(addressLine(address)).toBe("01001, Україна, Київ, вулиця Хрещатик, 1");
+    expect(addressLine(null)).toBeNull();
+  });
+
   it("lists only web social profiles and no placeholder legal details", () => {
     const org = organizationJsonLd() as Record<string, unknown>;
     for (const url of (org.sameAs as string[] | undefined) ?? []) expect(url).toMatch(/^https?:\/\//);
-    expect(org).not.toHaveProperty("address");
     expect(org).not.toHaveProperty("taxID");
     expect(org).not.toHaveProperty("legalName");
   });

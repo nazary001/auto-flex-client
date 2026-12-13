@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { PhoneLink } from "@/components/layout/PhoneLink";
-import { Clock, Mail, Phone } from "lucide-react";
+import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { BenefitIcon, SocialIcon } from "@/components/icons";
 import { cn } from "@/lib/cn";
-import { benefits, footerNav, site, socialLinks } from "@/lib/site";
+import { addressLine, benefits, footerNav, site, socialLinks } from "@/lib/site";
 import { CallbackButton } from "./CallbackButton";
 
 export function Footer() {
   const year = new Date().getFullYear();
   const socials = socialLinks();
+  const address = addressLine();
 
   return (
     <footer className="bg-stripes-navy text-white/70">
@@ -76,6 +77,13 @@ export function Footer() {
               ))}
             </ul>
           </div>
+
+          {address ? (
+            <address className="mt-3 flex items-start gap-2 text-[13px] text-white/60 not-italic">
+              <MapPin aria-hidden className="mt-0.5 size-4 shrink-0 text-brand-400" strokeWidth={1.75} />
+              <span>{address}</span>
+            </address>
+          ) : null}
 
           {socials.length ? (
             <div className="mt-5 flex flex-wrap gap-2">

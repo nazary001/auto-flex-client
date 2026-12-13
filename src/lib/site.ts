@@ -25,6 +25,16 @@ export const site = {
   scheduleShort: "Пн–Пт 9:00–19:00, Сб 10:00–16:00",
   city: "Україна, відправка зі складів постачальників",
   /**
+   * The shop's postal address, shown on /kontakty, in the footer and in the Organization structured data.
+   * null — not published. It is an address for letters, not a shop or a pick-up point.
+   */
+  address: {
+    postalCode: "46008",
+    country: "Україна",
+    city: "Тернопіль",
+    street: "вулиця Торговиця, 15",
+  } as SiteAddress | null,
+  /**
    * Messenger and social links: full https URLs (e.g. "https://t.me/…", "https://www.instagram.com/…");
    * Viber may also be a deep link "viber://chat?number=%2B380XXXXXXXXX". null — not published: the icon
    * is hidden everywhere and the profile is not listed in the structured data.
@@ -85,6 +95,22 @@ export interface SellerLegal {
 export function sellerName(grammaticalCase: "nominative" | "genitive", legal: SellerLegal | null = site.legal): string {
   if (legal) return grammaticalCase === "genitive" ? (legal.entityGenitive ?? legal.entity) : legal.entity;
   return `${grammaticalCase === "genitive" ? "інтернет-магазину" : "інтернет-магазин"} ${site.name}`;
+}
+
+/** The shop's postal address */
+export interface SiteAddress {
+  postalCode: string;
+  /** Country name as printed, e.g. «Україна» */
+  country: string;
+  /** e.g. «Тернопіль» */
+  city: string;
+  /** Street and building, e.g. «вулиця Торговиця, 15» */
+  street: string;
+}
+
+/** The address on one line: «46008, Україна, Тернопіль, вулиця Торговиця, 15»; null while it is not published */
+export function addressLine(address: SiteAddress | null = site.address): string | null {
+  return address ? [address.postalCode, address.country, address.city, address.street].join(", ") : null;
 }
 
 /** The shop's phone: label as printed, href as dialled */

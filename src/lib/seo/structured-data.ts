@@ -14,7 +14,7 @@ import {
   schemaCondition,
   truncateText,
 } from "@/lib/seo/merchant";
-import { site, SOCIAL_KEYS, socialLinks, type SiteContacts } from "@/lib/site";
+import { site, SOCIAL_KEYS, socialLinks, type SiteAddress, type SiteContacts } from "@/lib/site";
 import type { Product, Review, StockStatus } from "@/lib/types";
 
 /*
@@ -108,14 +108,15 @@ export function shippingServiceJsonLd(delivery: DeliveryTerms = site.delivery): 
 }
 
 /**
- * The store as an OnlineStore. Address, tax id and legal name are left out on purpose: site.legal is
- * optional (null while no ФОП / ТОВ is registered), and adding them is a separate decision once it is set.
- * Phone, email and social profiles are optional too: telephone, email, contactPoint and sameAs appear only
- * when there is something real to put in them.
+ * The store as an OnlineStore. Tax id and legal name are left out on purpose: site.legal is optional
+ * (null while no ФОП / ТОВ is registered), and adding them is a separate decision once it is set.
+ * The postal address, phone, email and social profiles are optional too: address, telephone, email,
+ * contactPoint and sameAs appear only when there is something real to put in them.
  */
 export function organizationJsonLd(
   delivery: DeliveryTerms = site.delivery,
   contacts: SiteContacts = site,
+  address: SiteAddress | null = site.address,
 ): JsonLdObject {
   const channels: JsonLdObject = {
     ...(contacts.email ? { email: contacts.email } : {}),
@@ -130,6 +131,17 @@ export function organizationJsonLd(
     url: `${site.url}/`,
     logo: `${site.url}/logo-512.png`,
     description: site.tagline,
+    ...(address
+      ? {
+          address: {
+            "@type": "PostalAddress",
+            streetAddress: address.street,
+            addressLocality: address.city,
+            postalCode: address.postalCode,
+            addressCountry: COUNTRY,
+          },
+        }
+      : {}),
     ...channels,
     ...(Object.keys(channels).length
       ? {
